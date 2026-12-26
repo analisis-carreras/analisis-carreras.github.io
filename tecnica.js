@@ -126,7 +126,7 @@ const ED = (() => {
   }
   async function sal() { if (!T) return; if (T.gr) return; if (T.L && T.guardada) { if (T.m && T.m.pto) T.m.pto = null; await CMP.faltan(); await fotosFaltan(); await KIN.faltan(); await guarda(true); } cierra(); }
   function vuelve() { if (!raiz) return; hist = false; const re = () => { try { history.pushState({ tec: 1 }, ''); hist = true; } catch (e) { /* igual */ } }; if (!q$('.te-hoja').hidden) { re(); hoja(null); } else if (T.gr) { re(); T.gr.para(); } else if (T.pant === 'kin' && T.k.tab === 'lam') { re(); KIN.pesta('fot'); } else if (CMP.es(T.pant)) { re(); CMP.atras(); } else if (T.pant !== 'ed') { re(); va(T.m ? 'cmp' : 'ed'); } else { sal(); } }
-  function esconde() { if (document.hidden && T) { if (T.vz) vozPara(); if (T.gr) T.gr.oculta(); else if (T.m) CMP.pausa(); else if (T.L) T.L.pausa(); if (T.guardada) guarda(true); } }
+  function esconde() { if (document.hidden && T) { if (T.vz) vozPara(); if (T.gr) T.gr.oculta(); else if (T.m) CMP.pausa(); else if (T.L) T.L.pausa(); if (T.guardada) guarda(true); } else if (!document.hidden && T && T.L && !T.gr && !T.ocu && !(T.k && T.k.oc)) { T.L.despierta(); if (T.m && T.m.L && T.m.L.despierta) T.m.L.despierta(); } }
 
   // ----- guardar: el análisis, a cada cambio; el vídeo, la primera vez -----
   let gt = 0; const copiaA = A => JSON.parse(JSON.stringify(A, (k, v) => k === 'esc' ? undefined : v));
@@ -153,7 +153,7 @@ const ED = (() => {
   const llena = () => T.o.enc === 'rec';
   function cuadro(x) {   // qué se dibuja ahora mismo
     const A = T.A, L = T.L, t = L.t(), m = moAqui(), v = T.o.ver;
-    if (T.pant === 'kin') return { fmt: 'ed', e: T.dp, src: L.v, A, t, vw: KIN.vista(), F: m && L.v.paused ? m.f : [], F2: T.pend ? [T.pend] : [], sel: T.sel, man: KIN.med(), ver: {} };
+    if (T.pant === 'kin') return { fmt: 'ed', e: T.dp, src: KIN.med() ? KIN.fuente() : L.v, A, t, vw: KIN.vista(), F: m && L.v.paused ? m.f : [], F2: T.pend ? [T.pend] : [], sel: T.sel, man: KIN.med(), ver: {} };
     if (T.pant === 'ed') return { fmt: 'ed', e: T.dp, src: L.v, A, t, vw: T.vw, F: m && L.v.paused ? m.f : [], F2: T.pend ? [T.pend] : [], sel: T.sel, ver: { cro: 1, con: 1 } };
     const f = foco(t), vw = T.vw.z > 1.01 || T.vw.li ? T.vw : { z: 1, x: f.x, y: f.y };
     return Object.assign({ fmt: T.o.fmt, llena: llena(), src: L.v, A, t, vw, F: m && L.v.paused && v.dib ? m.f : [], F2: T.tmp.concat(T.pend ? [T.pend] : []), ver: v, tit: v.tit ? T.o.tit : '', sub: v.tit ? T.o.sub : '', cap: m && L.v.paused && v.txt ? { n: m.nom || '', tx: m.tx || '' } : null, firma: T.o.firma, logo: v.mar ? T.logo : null, vel: '', dedo: T.dedo }, x);

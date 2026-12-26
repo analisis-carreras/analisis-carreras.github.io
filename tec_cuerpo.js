@@ -55,7 +55,7 @@ const CUE = (() => {
   // → qué pie da el primer despegue (o bate la valla) según esa foto; '' si no se ve claro
   function pieSeg(A, k, id, f, L) {
     if (f.v !== 'lat') return ''; const h = A.v.h, w = A.v.w, sa = f.p, bajo = () => { const y = i => Math.max(sa[i][1], sa[i + 1][1]) * h, d = y(4) - y(7); return Math.abs(d) < L * .035 ? '' : d > 0 ? 'I' : 'D'; }, ante = i => { const d = (sa[i][0] - sa[i + 3][0]) * w * (A.dir || 1); return Math.abs(d) < L * .05 ? '' : d > 0 ? 'I' : 'D'; };
-    let s, ig; if (k === 'kin') { const j = id[0] === 'b' ? 1 : 0, i = +id[1]; s = i === 2 ? ante(3) : i === 3 ? ante(4) : bajo(); ig = (i === 1 ? 0 : 1) === j; } else { const n = +id[1]; if (n === 5) return ''; s = n === 4 ? ante(4) : bajo(); ig = n === 2 || n === 3 || n === 8; } return !s ? '' : ig ? s : otro(s);
+    let s, ig; if (k === 'kin') { const c = KIN.SQ.kin.L.find(z => z.id === id); if (c.i === 2) return ''; s = c.i === 1 ? ante(3) : c.i === 3 ? ante(4) : bajo(); ig = c.i === 1 || c.i === 3 ? c.j === 1 : c.par % 2 === 0; } else { const n = +id[1]; if (n === 5) return ''; s = n === 4 ? ante(4) : bajo(); ig = n === 2 || n === 3 || n === 8; } return !s ? '' : ig ? s : otro(s);
   }
   function voto(A, k) {   // lo que dice cada foto y lo que dice la mayoría
     const q = A.sq && A.sq[k]; if (!q) return { V: [], p: '' }; const L = q.s * Math.min(A.v.w, A.v.h), V = KIN.SQ[k].L.map(s => { const f = q.f[s.id] && deMo(KIN.moEn(A, q.f[s.id].t)); return f ? { f, p: pieSeg(A, k, s.id, f, L) } : null; }).filter(x => x && x.p), n = V.filter(x => x.p === 'I').length;
@@ -80,11 +80,12 @@ const CUE = (() => {
   const errT = e => /red|fetch|import|load|network/i.test(String(e && e.message || e)) ? 'La primera vez hace falta conexión para bajar el detector. Prueba otra vez, o marca tú los puntos.' : 'En este aparato no puedo ponerlos solos. Márcalos tú: son trece toques.';
   const cartel = t => { const k = q$('.te-car'); if (!k) return; k.hidden = !t; k.classList.toggle('lig', !!t); if (t) k.innerHTML = '<b>' + t + '</b>' + (lista() || R.meta.tecCu ? '' : '<small>La primera vez baja ' + MB + ' MB y tarda un poco. El vídeo no sale de tu aparato.</small>'); };
   function mete(m, f) { m.f = m.f.filter(x => x.k !== 'cue'); m.f.unshift(f); }
+  const deFoto = (r, a, b) => { if (r) r.M = r.M.map(m => [m[0] * a, m[1] * b].concat(m.slice(2))); return r; };   // de la foto guardada a los píxeles del vídeo
   async function solo() {   // en el fotograma que se ve
     const S = T(), L = S.L, A = S.A, W = L.w, H = L.h; if (S.ocu) return; S.ocu = 1; L.pausa(); cartel('Buscando el cuerpo…');
     try {
       await L.va(L.i); const kin = S.pant === 'kin'; let c = null; if (kin) { const q = A.sq[S.k.k], p = KIN.pos(A, q, L.t()); c = { x: p.x * W, y: p.y * H, l: q.s * Math.min(W, H) }; } else if (S.vw.z > 1.3) c = { x: S.E.cx * W, y: S.E.cy * H, l: Math.min(W, H) / S.vw.z * 1.1 };
-      const r = await busca(L.v, W, H, c); if (T() !== S) return; if (!r) { ED.dice('No encuentro el cuerpo en este fotograma. Márcalo tú.', 5000); return; } const f = hazCue(r, TC.viC(A.vis), W, H); ED.antes(); mira(A, f); mete(ED.momento(true), f); if (kin) lados(A, S.k.k); S.sel = kin ? null : f; S.her = null; S.pend = null; ED.toca();
+      const src = kin && await KIN.img(A, S.k.k, S.k.i) || L.v, r = src === L.v ? await busca(src, W, H, c) : deFoto(await busca(src, src.naturalWidth, src.naturalHeight, c && { x: c.x * src.naturalWidth / W, y: c.y * src.naturalHeight / H, l: c.l * src.naturalWidth / W }), W / src.naturalWidth, H / src.naturalHeight); if (T() !== S) return; if (!r) { ED.dice('No encuentro el cuerpo en este fotograma. Márcalo tú.', 5000); return; } const f = hazCue(r, TC.viC(A.vis), W, H); ED.antes(); mira(A, f); mete(ED.momento(true), f); if (kin) lados(A, S.k.k); S.sel = kin ? null : f; S.her = null; S.pend = null; ED.toca();
       const n = (f.d || []).length; ED.dice(n ? 'Repasa los puntos con «?» y arrastra los que no estén en su sitio.' : 'Puestos. Arrastra el que no esté en su sitio.', 4500);
     } catch (e) { if (T() === S) ED.dice(errT(e), 6000); } finally { if (T() === S) { S.ocu = 0; cartel(''); ED.tip(); ED.pinta(); } }
   }

@@ -8,7 +8,7 @@ const TC = (() => {
   // al(que): 'foto' cuando hay un fotograma nuevo en pantalla, 'anda' y 'para'
   async function lector(file, caja, al) {
     const v = document.createElement('video'), url = URL.createObjectURL(file); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); caja.appendChild(v);
-    const L = { v, url, i: 0, off: 0, hasta: null, vivo: true, R: null }; let quiere = null, yendo = false, rv = 0, visto = null;   // visto: la hora del último fotograma que ha salido de verdad
+    const L = { v, url, i: 0, off: 0, hasta: null, vivo: true, R: null }; let quiere = null, yendo = false, rv = 0, visto = null, sordo = 0, turno = 0;   // visto: la hora del último fotograma que ha salido de verdad
     L.cierra = () => { L.vivo = false; clearInterval(rv); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* ya estaba */ } v.remove(); URL.revokeObjectURL(url); };
     const pon = (t, seguro) => new Promise(ok => {
       let mt = null, vis = !seguro || !conRV, ido = false, hecho = false;
@@ -29,7 +29,7 @@ const TC = (() => {
         if (!conRV) L.off = -P[0]; else {
           await pon(medio(Math.min(4, N - 1)), true); const m0 = await pon(0, true); if (m0 != null && Math.abs(m0 - P[0]) > 2e-3) L.off = m0 - P[0];
           let mal = 0; const D = []; for (const q of [0.12, 0.5, 0.85]) { const i = Math.min(N - 2, Math.max(1, Math.round(N * q))), x = await pon(medio(i), true); if (x == null) continue; const e = x - P[i] - L.off; if (Math.abs(e) > R.dt * 0.6) mal++; else D.push(e); }
-          if (mal > 1) L.off = 0; else if (D.length && Math.abs(mitad(D)) > 1e-3) L.off += mitad(D);
+          L.fia = mal < 2; if (mal > 1) L.off = 0; else if (D.length && Math.abs(mitad(D)) > 1e-3) L.off += mitad(D);
         }
       } else { L.aprox = true; const dt = 1 / 30, P = []; for (let t = 0; t < v.duration; t += dt) P.push(t); L.R = { pts: P, dt, fps: 30, cap: null, dur: v.duration }; }
     } catch (e) { L.cierra(); throw e; }
@@ -38,11 +38,20 @@ const TC = (() => {
     if (conRV) { const g = (_, m) => { if (!L.vivo) return; visto = m.mediaTime; if (!v.paused && L.hasta !== -1) { L.i = L.cerca(m.mediaTime - L.off); if (topa()) { v.requestVideoFrameCallback(g); return; } } al('foto'); v.requestVideoFrameCallback(g); }; v.requestVideoFrameCallback(g); }
     else rv = setInterval(() => { if (!v.paused) { L.i = L.cerca(v.currentTime - L.off); if (!topa()) al('foto'); } }, 25);
     v.addEventListener('ended', () => { if (!L.vivo) return; L.i = L.N - 1; al('foto'); al('para'); if (L.alTope) { const f = L.alTope; L.alTope = null; L.hasta = null; f(); } });
+    // al quedarse quieto: que lo que se ve sea el fotograma pedido. En el iPhone el aviso del fotograma nuevo a veces no llega (sobre todo al volver a la app) y se quedaba la imagen de antes
+    const repinta = () => { const n = ++turno; for (const ms of [0, 90, 300]) setTimeout(() => { if (L.vivo && n === turno && v.paused) al('foto'); }, ms); };
+    const bien = i => visto != null && L.cerca(visto - L.off) === i, para = ms => new Promise(s => setTimeout(s, ms));
+    async function asegura(i) {
+      if (!conRV || !L.fia || sordo > 2) return; const aun = () => L.vivo && v.paused && L.i === i && quiere == null;
+      for (let n = 0; n < 2; n++) { for (let k = 0; k < 6 && !bien(i); k++) { await para(25); if (!aun()) return; } if (bien(i)) { sordo = 0; return; } const t = medio(i); await pon(Math.max(0, t - L.R.dt * .2), true); if (!aun()) return; await pon(t, true); if (!aun()) return; }
+      if (bien(i)) sordo = 0; else sordo++;   // si nunca avisa, se deja de insistir
+    }
+    L.despierta = () => { if (!L.vivo || !v.paused) return; visto = null; sordo = 0; L.ve(L.i); };   // al volver a la app
     L.ve = i => {   // pide un fotograma; si llegan muchos seguidos, solo se busca el último
       if (!v.paused) { v.pause(); al('para'); } L.i = Math.max(0, Math.min(L.N - 1, Math.round(i))); quiere = L.i;
-      if (!yendo) (async () => { yendo = true; try { while (quiere != null && L.vivo) { const q = quiere; quiere = null; await pon(medio(q)); if (!conRV && L.vivo) al('foto'); } } finally { yendo = false; } })();
+      if (!yendo) (async () => { yendo = true; try { while (quiere != null && L.vivo) { const q = quiere; quiere = null; await pon(medio(q)); if (L.vivo) al('foto'); if (quiere == null && L.vivo && v.paused) await asegura(q); } if (L.vivo) repinta(); } finally { yendo = false; } })();
     };
-    L.va = async i => { v.pause(); quiere = null; L.i = Math.max(0, Math.min(L.N - 1, Math.round(i))); await pon(medio(L.i), true); if (L.vivo) al('foto'); };
+    L.va = async i => { v.pause(); quiere = null; L.i = Math.max(0, Math.min(L.N - 1, Math.round(i))); const q = L.i; await pon(medio(q), true); if (L.vivo && L.i === q) await asegura(q); if (L.vivo) repinta(); };
     L.anda = async r => { if (L.i >= L.N - 2) await L.va(0); try { v.playbackRate = Math.min(16, Math.max(0.0625, r)); } catch (e) { v.playbackRate = 1; } await v.play(); al('anda'); };
     L.pausa = () => { if (v.paused) return; v.pause(); L.hasta = null; al('para'); L.ve(L.i); };
     L.corre = (i, r) => new Promise((s, n) => { L.hasta = i; L.alTope = s; if (L.i >= i) { L.hasta = null; L.alTope = null; return s(); } L.anda(r).catch(e => { L.hasta = null; L.alTope = null; n(e); }); });
