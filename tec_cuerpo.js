@@ -55,7 +55,7 @@ const CUE = (() => {
   // → qué pie da el primer despegue (o bate la valla) según esa foto; '' si no se ve claro
   function pieSeg(A, k, id, f, L) {
     if (f.v !== 'lat') return ''; const h = A.v.h, w = A.v.w, sa = f.p, bajo = () => { const y = i => Math.max(sa[i][1], sa[i + 1][1]) * h, d = y(4) - y(7); return Math.abs(d) < L * .035 ? '' : d > 0 ? 'I' : 'D'; }, ante = i => { const d = (sa[i][0] - sa[i + 3][0]) * w * (A.dir || 1); return Math.abs(d) < L * .05 ? '' : d > 0 ? 'I' : 'D'; };
-    let s, ig; if (k === 'kin') { const c = KIN.SQ.kin.L.find(z => z.id === id); if (c.i === 2) return ''; s = c.i === 1 ? ante(3) : c.i === 3 ? ante(4) : bajo(); ig = c.i === 1 || c.i === 3 ? c.j === 1 : c.par % 2 === 0; } else { const n = +id[1]; if (n === 5) return ''; s = n === 4 ? ante(4) : bajo(); ig = n === 2 || n === 3 || n === 8; } return !s ? '' : ig ? s : otro(s);
+    let s, ig; if (k === 'kin') { const c = KIN.SQ.kin.L.find(z => z.id === id); if (c.i === 2) return ''; s = c.i === 1 ? ante(3) : c.i === 3 ? ante(4) : bajo(); ig = c.i === 1 || c.i === 3 ? c.j === 1 : c.par % 2 === 0; } else { const n = +id[1]; if (n === 5) return ''; s = n === 4 ? ante(4) : bajo(); ig = n === 2 || n === 3 || n === 8 || n === 9; } return !s ? '' : ig ? s : otro(s);
   }
   function voto(A, k) {   // lo que dice cada foto y lo que dice la mayoría
     const q = A.sq && A.sq[k]; if (!q) return { V: [], p: '' }; const L = q.s * Math.min(A.v.w, A.v.h), V = KIN.SQ[k].L.map(s => { const f = q.f[s.id] && deMo(KIN.moEn(A, q.f[s.id].t)); return f ? { f, p: pieSeg(A, k, s.id, f, L) } : null; }).filter(x => x && x.p), n = V.filter(x => x.p === 'I').length;
@@ -90,7 +90,7 @@ const CUE = (() => {
     } catch (e) { if (T() === S) ED.dice(errT(e), 6000); } finally { if (T() === S) { S.ocu = 0; cartel(''); ED.tip(); ED.pinta(); } }
   }
   async function todas() {   // en todas las fotos de la secuencia que aún no lo tienen
-    const S = T(), A = S.A, k = S.k.k, q = A.sq[k], V = KIN.SQ[k].L.filter(s => q.f[s.id] && !deMo(KIN.moEn(A, q.f[s.id].t))); if (S.ocu || !V.length) return; S.ocu = 1; let hay = 0, ca = 0; const no = [], u0 = S.un.length; cartel('Preparando…');
+    const S = T(), A = S.A, k = S.k.k, q = A.sq[k], V = KIN.SQ[k].L.filter(s => q.f[s.id] && !q.f[s.id].o && !deMo(KIN.moEn(A, q.f[s.id].t))); if (S.ocu || !V.length) return; S.ocu = 1; let hay = 0, ca = 0; const no = [], u0 = S.un.length; cartel('Preparando…');
     try {
       await carga(); if (T() !== S) return; ED.antes();
       for (let i = 0; i < V.length; i++) { cartel('Foto ' + (i + 1) + ' de ' + V.length + '…'); await pausa(); const t = q.f[V[i].id].t; let src = await KIN.img(A, k, V[i].id); if (!src) { await S.L.va(S.L.cerca(t)); src = S.L.v; } if (T() !== S) return; const W = src.naturalWidth || src.videoWidth, H = src.naturalHeight || src.videoHeight, p = KIN.pos(A, q, t), r = await busca(src, W, H, { x: p.x * W, y: p.y * H, l: q.s * Math.min(W, H) }); if (T() !== S) return; if (!r) { no.push(V[i]); continue; } let m = KIN.moEn(A, t); if (!m) A.mo.push(m = momF(t)); const f = hazCue(r, TC.viC(A.vis), W, H); mete(m, f); ca += cara(A, f); hay++; }
