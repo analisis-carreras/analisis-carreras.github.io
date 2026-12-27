@@ -78,7 +78,7 @@ const atPon = (id, x) => atsPon(o => {
 });
 const atJunta = (id, otro) => atsPon(o => {   // dos nombres escritos distinto, la misma persona
   const v = R.L.find(a => a.id === id), w = R.L.find(a => a.id === otro); if (!v || !w) return o; let sig = o.sig || 1; const L = o.L.filter(a => a.id !== id && a.id !== otro), A = o.L.find(a => a.id === id) || {}, B = o.L.find(a => a.id === otro) || {}, k = [clave(v.nombre), clave(w.nombre)].concat(A.al || [], B.al || [], v.C.map(q => clave(q.f.n)), w.C.map(q => clave(q.f.n)));
-  const a = { id, n: v.nombre, al: [...new Set(k)], mio: A.mio || B.mio ? 1 : 0, men: A.men || B.men ? 1 : 0, num: Math.min(A.num || Infinity, B.num || Infinity) }; if (!isFinite(a.num)) a.num = a.mio ? sig++ : 0; return { v: 1, L: L.concat([a]), sig };
+  const a = { id, n: v.nombre, al: [...new Set(k)], mio: A.mio || B.mio ? 1 : 0, men: A.men || B.men ? 1 : 0, num: Math.min(A.num || Infinity, B.num || Infinity) }; if (A.tc || B.tc) a.tc = A.tc || B.tc; if (!isFinite(a.num)) a.num = a.mio ? sig++ : 0; return { v: 1, L: L.concat([a]), sig };
 });
 
 // ---------- un archivo que llega de fuera: solo pasa lo que se conoce, con su forma ----------

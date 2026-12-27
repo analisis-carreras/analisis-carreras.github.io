@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Carreras">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data: https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -234,6 +234,7 @@ svg.gr text{fill:currentColor;font-family:inherit;paint-order:stroke;stroke:var(
 .au-m{border-radius:12px;overflow:hidden;background:#05070d;aspect-ratio:16/9}.au-m video{width:100%;height:100%;object-fit:contain;display:block}
 .au-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.au-l li{display:flex;flex-direction:column;gap:2px}.au-l span{font-size:15.5px;color:#4a5570}
 .au-b{width:100%;margin-top:10px}.au-p{border-left:5px solid #e2711d}
+.nb-c{display:flex;gap:10px;align-items:center;min-height:44px}.nb-c input{width:22px;height:22px;flex:none}.nb-e select{width:100%}
 
 /* pasos con vídeo */
 .pas .te-pa{height:auto;max-height:52vh}.pas .te-pa p{margin:0;line-height:1.45}.pas .te-h .pa-t{flex:1;min-width:0;margin:0;font-size:19px;line-height:1.2;display:flex;align-items:center;gap:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -261,29 +262,30 @@ svg.gr text{fill:currentColor;font-family:inherit;paint-order:stroke;stroke:var(
 <input type="file" id="trae0" class="oculto" tabindex="-1" aria-hidden="true" accept=".txt,.json,text/plain,application/json">
 <input type="file" id="tecs0" class="oculto" tabindex="-1" aria-hidden="true" accept="video/*,.mov,.mp4,.webm">
 <input type="file" id="tec0" class="oculto" tabindex="-1" aria-hidden="true" accept="video/*,.mov,.mp4,.webm">
-<script src="datos.js?v=114ed9ad"></script>
-<script src="tests.js?v=114ed9ad"></script>
-<script src="camara.js?v=114ed9ad"></script>
-<script src="informe.js?v=114ed9ad"></script>
-<script src="pantallas.js?v=114ed9ad"></script>
-<script src="videos.js?v=114ed9ad"></script>
-<script src="ejemplos.js?v=114ed9ad"></script>
-<script src="tec_motor.js?v=114ed9ad"></script>
-<script src="tecnica.js?v=114ed9ad"></script>
-<script src="tec_video.js?v=114ed9ad"></script>
-<script src="tec_informe.js?v=114ed9ad"></script>
-<script src="tec_kino.js?v=114ed9ad"></script>
-<script src="tec_comp.js?v=114ed9ad"></script>
-<script src="tec_cuerpo.js?v=114ed9ad"></script>
-<script src="tec_serie.js?v=114ed9ad"></script>
-<script src="tec_auto.js?v=114ed9ad"></script>
-<script src="pas_motor.js?v=114ed9ad"></script>
-<script src="pas_sigue.js?v=114ed9ad"></script>
-<script src="pas_video.js?v=114ed9ad"></script>
-<script src="pas_cuenta.js?v=114ed9ad"></script>
-<script src="pas_modelo.js?v=114ed9ad"></script>
-<script src="pas_mejora.js?v=114ed9ad"></script>
-<script src="pas_pant.js?v=114ed9ad"></script>
-<script src="quien.js?v=114ed9ad"></script>
-<script src="app.js?v=114ed9ad"></script>
+<script src="datos.js?v=a6d0066d"></script>
+<script src="tests.js?v=a6d0066d"></script>
+<script src="camara.js?v=a6d0066d"></script>
+<script src="informe.js?v=a6d0066d"></script>
+<script src="pantallas.js?v=a6d0066d"></script>
+<script src="videos.js?v=a6d0066d"></script>
+<script src="ejemplos.js?v=a6d0066d"></script>
+<script src="tec_motor.js?v=a6d0066d"></script>
+<script src="tecnica.js?v=a6d0066d"></script>
+<script src="tec_video.js?v=a6d0066d"></script>
+<script src="tec_informe.js?v=a6d0066d"></script>
+<script src="tec_kino.js?v=a6d0066d"></script>
+<script src="tec_comp.js?v=a6d0066d"></script>
+<script src="tec_cuerpo.js?v=a6d0066d"></script>
+<script src="tec_serie.js?v=a6d0066d"></script>
+<script src="tec_auto.js?v=a6d0066d"></script>
+<script src="nube.js?v=a6d0066d"></script>
+<script src="pas_motor.js?v=a6d0066d"></script>
+<script src="pas_sigue.js?v=a6d0066d"></script>
+<script src="pas_video.js?v=a6d0066d"></script>
+<script src="pas_cuenta.js?v=a6d0066d"></script>
+<script src="pas_modelo.js?v=a6d0066d"></script>
+<script src="pas_mejora.js?v=a6d0066d"></script>
+<script src="pas_pant.js?v=a6d0066d"></script>
+<script src="quien.js?v=a6d0066d"></script>
+<script src="app.js?v=a6d0066d"></script>
 </body></html>

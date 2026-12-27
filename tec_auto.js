@@ -136,12 +136,17 @@ const AUT = (() => {
     for (let j = 0; j < G.length; j++) { if (W0.para) break; const A = G[j], n = nomA(A, j); di(n + ' · ' + (j + 1) + ' de ' + G.length, ''); pct(j / G.length); try { const r = await tecPDFhaz(A), m = ya.has(r.n) ? r.n.replace(/\.pdf$/, ' pasada ' + A.se.n + '.pdf') : r.n; ya.add(m); F.push({ f: new File([r.b], m, { type: 'application/pdf' }) }); O.push([n, corre(r.hojas, 'hoja', 'hojas') + (A.aut && !A.aut.ok ? ', sin repasar' : '')]); } catch (e) { O.push([n, /red|lib|fetch|load/i.test(String(e && e.message)) ? 'La primera vez hace falta conexión.' : 'No se ha podido crear.']); } await new Promise(s => setTimeout(s, 0)); }
     const jun = KIN.juntas(F.map(x => x.f)); acaba(corre(F.length, 'informe listo', 'informes listos'), O, F.length ? [(jun ? 'Compartir ' : 'Bajar ') + (F.length > 1 ? 'los ' + F.length + (jun ? '' : ' en un zip') : 'el informe'), () => F.length > 1 ? KIN.enviaTodas(F, limpiaN('Informes de tecnica ' + G[0].dia)) : tecEnvia(F[0].f)] : null);
   }
+  async function envia(sid) {   // cada informe repasado, a la ficha de su atleta
+    const G = SER.de(sid).filter(hecho), si = G.filter(A => !NB.sin(A) && NB.quien(A.at)); if (!si.length || !confirm('¿Enviar ' + (si.length === 1 ? 'el informe de ' + si[0].at : si.length + ' informes') + '? Cada atleta verá el suyo en su app.') || !abre('Enviando los informes…')) return; const O = []; let n = 0;
+    for (let j = 0; j < si.length; j++) { if (W0.para) break; const A = si[j]; di(nomA(A, j) + ' · ' + (j + 1) + ' de ' + si.length, 'Deja la app abierta.'); pct(j / si.length); try { await NB.manda(A, NB.quien(A.at)); n++; O.push([nomA(A, j), 'En su ficha.']); } catch (e) { O.push([nomA(A, j), NB.mal(e)]); } }
+    G.filter(A => !si.includes(A)).forEach((A, j) => O.push([nomA(A, j), NB.sin(A) ? 'No enviado: falta repasarlo.' : 'No enviado: no encuentro a esta persona en tu grupo. Hazlo desde su análisis.'])); acaba(corre(n, 'informe enviado', 'informes enviados'), O);
+  }
   const hecho = A => !!(A.ap.length || KIN.hay(A) || moOrd(A).length || SER.vel(A));
 
   // ---------- en las pantallas ----------
   function botones(G) {   // en la lista de un vídeo
     const p = G.filter(pend).length, h = G.filter(hecho).length, s = G.filter(A => A.aut && !A.aut.ok).length; if (G[0].vis !== 'lat') return ''; const inf = h && (!p || G.some(A => A.aut || amano(A)));
-    return '<div class="card"><h2>Informes</h2><p class="mut">' + (p ? 'La app busca las pisadas de cada atleta, saca las fotos ' + (G[0].ref && G[0].ref.k === 'valla' ? 'del paso de valla' : 'del kinograma') + ' y pone los puntos del cuerpo. Tarda alrededor de medio minuto por atleta, según el aparato.' : s ? 'Están preparados. ' + (s === 1 ? 'Queda 1 por repasar' : 'Quedan ' + s + ' por repasar') + ': entra en cada atleta y mira si las fotos son las buenas.' : 'Todo repasado.') + '</p>' + (p ? '<button class="btn au-b" data-act="tecAuT">Preparar ' + (p === 1 ? 'el informe de 1 atleta' : 'los informes de ' + p + ' atletas') + '</button>' : '') + (inf ? '<button class="btn au-b' + (p ? ' sec' : '') + '" data-act="tecAuI">Informes en PDF, ' + (h === 1 ? 'el que hay' : 'los ' + h) + '</button>' : '') + '</div>';
+    return '<div class="card"><h2>Informes</h2><p class="mut">' + (p ? 'La app busca las pisadas de cada atleta, saca las fotos ' + (G[0].ref && G[0].ref.k === 'valla' ? 'del paso de valla' : 'del kinograma') + ' y pone los puntos del cuerpo. Tarda alrededor de medio minuto por atleta, según el aparato.' : s ? 'Están preparados. ' + (s === 1 ? 'Queda 1 por repasar' : 'Quedan ' + s + ' por repasar') + ': entra en cada atleta y mira si las fotos son las buenas.' : 'Todo repasado.') + '</p>' + (p ? '<button class="btn au-b" data-act="tecAuT">Preparar ' + (p === 1 ? 'el informe de 1 atleta' : 'los informes de ' + p + ' atletas') + '</button>' : '') + (inf ? '<button class="btn au-b' + (p ? ' sec' : '') + '" data-act="tecAuI">Informes en PDF, ' + (h === 1 ? 'el que hay' : 'los ' + h) + '</button>' : '') + NB.lote(G) + '</div>';
   }
   const estado = A => A.aut ? A.aut.ok ? 'repasado' : 'por repasar' : '';
   function aviso1(A) {   // en la ficha
@@ -154,5 +159,5 @@ const AUT = (() => {
     if (a === 'tecAuOk') { const id = R.tid; await tecPon(L => L.map(A => A.id === id && A.aut ? Object.assign({}, A, { aut: Object.assign({}, A.aut, { ok: 1 }), tm: Date.now() }) : A)); aviso('Repasado'); return pintar(); }
   }
   const sana = (A, o) => { const u = A.aut; if (u && typeof u === 'object') { o.aut = { t: nuS(u.t, 0, 9e15) || Date.now() }; if (u.ok) o.aut.ok = 1; } };
-  return { pisadas, curva, uno, todos, informes, botones, estado, aviso1, nota, acc, sana, pend, abierto: () => !!W0 };
+  return { hecho, envia, pisadas, curva, uno, todos, informes, botones, estado, aviso1, nota, acc, sana, pend, abierto: () => !!W0 };
 })();
