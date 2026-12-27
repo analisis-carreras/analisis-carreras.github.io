@@ -27,6 +27,11 @@ function pasQueda(v, c) {
   if (!v || !c || !c.filas) return; const N = x => { const q = parseFloat(String(x == null ? '' : x).replace(',', '.')); return q > 0 ? q : null; }, ti = (f, C) => C.P.map((m, i) => (f.t || [])[i] || (i === C.P.length - 1 && f.of) || null), S = (p, C) => JSON.stringify(C.P.map((m, i) => [m, N((p || [])[i])]).filter(q => q[1]));
   c.filas.forEach(f => { const o = (v.filas || []).find(q => q.id === f.id); if (f.pa || !o || !o.pa || S(o.p, v) !== S(f.p, c)) return; f.pa = o.pa; const T = ti(f, c); if (JSON.stringify([v.P, ti(o, v)]) !== JSON.stringify([c.P, T])) f.p = PM.parciales(o.pa.A.map(t => ({ t: t / 1000 })), T, .25).par.map(x => x == null ? '' : String(x).replace('.', ',')); });
 }
+// con los apoyos contados y solo la marca final no hay pasos por parcial: el total, la longitud y la frecuencia medias
+function pasTot(f, m) {
+  if (!f || !f.pa || !f.pa.A || (f.p || []).some(x => parseFloat(String(x == null ? '' : x).replace(',', '.')) > 0)) return null; const t = parseFloat(String(f.of == null || f.of === '' ? (f.t || []).slice(-1)[0] : f.of).replace(',', '.')); if (!(t > 0) || !(m > 0)) return null;
+  const n = PM.parciales(f.pa.A.map(x => ({ t: x / 1000 })), [t], .25).acu[0]; return n > 0 ? { n, lon: m / n, fre: n / t } : null;
+}
 async function carPon(fn) {
   R.car = await BD.cambia('carreras', o => ({ v: 1, L: fn(((o && o.L) || []).slice()), t: Date.now() })); rehaz(); guardaFijo();
 }
@@ -97,7 +102,7 @@ function sanaT(A) {
   if (/^v[a-z0-9]{4,40}$/.test(v.de || '')) o.v.de = v.de; if (v.du) o.v.du = 1; if (A.fija) o.fija = 1; (Array.isArray(A.ap) ? A.ap : []).slice(0, 400).forEach(x => { const a = x && T(x.a), b = x && T(x.b); if (a != null && b != null && b > a) o.ap.push({ p: en(x.p, ['I', 'D'], ''), a, b }); });
   if (Array.isArray(A.foc)) o.foc = A.foc.slice(0, 20).map(q => q && T(q.t) != null ? { t: q.t, x: nuS(q.x, 0, 1) || 0, y: nuS(q.y, 0, 1) || 0 } : null).filter(Boolean); const ids = new Set();
   A.mo.slice(0, 200).forEach(m => { if (!m || T(m.t) == null || !/^[a-z0-9]{2,12}$/.test(m.id || '') || ids.has(m.id)) return; ids.add(m.id); const q = { id: m.id, t: m.t, nom: txS(m.nom, 40), tx: txS(m.tx, 240), s: nuS(m.s, 1, 60) || 3, f: [] }; if (m.fo) q.fo = 1; if (m.vw && nuS(m.vw.z, 1, 8)) q.vw = { z: m.vw.z, x: nuS(m.vw.x, -1, 2) || 0, y: nuS(m.vw.y, -1, 2) || 0 };
-    (Array.isArray(m.f) ? m.f : []).slice(0, 100).forEach(f => { if (!f || !['ang', 'inc', 'dis', 'fle', 'lap', 'lin', 'cir', 'tex', 'cue'].includes(f.k) || !Array.isArray(f.p)) return; const p = f.p.slice(0, 3000).map(z => Array.isArray(z) && nuS(z[0], 0, 1) != null && nuS(z[1], 0, 1) != null ? [z[0], z[1]] : null); if (!p.length || p.includes(null)) return; if (f.k === 'cue') { const c = CUE.sana(f, p); if (c) q.f.push(c); return; } const g = { k: f.k, c: Math.round(nuS(f.c, 0, 5) || 0), p }; if (f.nom) g.nom = txS(f.nom, 30); if (f.tx) g.tx = txS(f.tx, 90); if (nuS(f.m, .01, 500)) g.m = f.m; q.f.push(g); }); o.mo.push(q); }); const sq = KIN.sana(A.sq); if (sq) o.sq = sq; const cp = CMP.sana(A.cp, A.id); if (cp) o.cp = cp; if (A.dirM) o.dirM = 1; if (A.mod) o.mod = 1; const cu = CUE.sanaV(A.cu); if (cu) o.cu = cu; return o;
+    (Array.isArray(m.f) ? m.f : []).slice(0, 100).forEach(f => { if (!f || !['ang', 'inc', 'dis', 'fle', 'lap', 'lin', 'cir', 'tex', 'cue'].includes(f.k) || !Array.isArray(f.p)) return; const p = f.p.slice(0, 3000).map(z => Array.isArray(z) && nuS(z[0], 0, 1) != null && nuS(z[1], 0, 1) != null ? [z[0], z[1]] : null); if (!p.length || p.includes(null)) return; if (f.k === 'cue') { const c = CUE.sana(f, p); if (c) q.f.push(c); return; } const g = { k: f.k, c: Math.round(nuS(f.c, 0, 5) || 0), p }; if (f.nom) g.nom = txS(f.nom, 30); if (f.tx) g.tx = txS(f.tx, 90); if (nuS(f.m, .01, 500)) g.m = f.m; q.f.push(g); }); o.mo.push(q); }); const sq = KIN.sana(A.sq); if (sq) o.sq = sq; const cp = CMP.sana(A.cp, A.id); if (cp) o.cp = cp; if (A.dirM) o.dirM = 1; if (A.mod) o.mod = 1; SER.sana(A, o); const cu = CUE.sanaV(A.cu); if (cu) o.cu = cu; return o;
 }
 // lo que se comparte de una carrera, con los nombres como se elija
 function carFuera(c, noms) {

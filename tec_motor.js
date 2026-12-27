@@ -33,8 +33,9 @@ const TC = (() => {
         }
       } else { L.aprox = true; const dt = 1 / 30, P = []; for (let t = 0; t < v.duration; t += dt) P.push(t); L.R = { pts: P, dt, fps: 30, cap: null, dur: v.duration }; }
     } catch (e) { L.cierra(); throw e; }
-    L.w = v.videoWidth || 16; L.h = v.videoHeight || 9; L.N = L.R.pts.length; L.pts = L.R.pts; L.t = () => L.pts[L.i];
-    const topa = () => { if (L.hasta != null && L.i >= L.hasta) { const h = L.hasta; L.hasta = null; v.pause(); L.i = h; pon(medio(h), true).then(() => { if (L.vivo) { al('foto'); if (L.alTope) { const f = L.alTope; L.alTope = null; f(); } } }); return true; } return false; };
+    L.w = v.videoWidth || 16; L.h = v.videoHeight || 9; L.N = L.R.pts.length; L.pts = L.R.pts; L.r = [0, L.N - 1]; L.trozo = (a, b) => { const i = L.cerca(a), j = L.cerca(b); if (j > i) L.r = [i, j]; };   // r: de qué fotograma a cuál se puede mover (un vídeo con varios atletas)
+    L.t = () => L.pts[L.i];
+    const topa = () => { const tp = L.hasta != null ? L.hasta : L.r[1] < L.N - 1 ? L.r[1] : null; if (tp != null && L.i >= tp) { const h = tp, fin = L.hasta == null; L.hasta = null; v.pause(); L.i = h; pon(medio(h), true).then(() => { if (L.vivo) { al('foto'); if (fin) al('para'); if (L.alTope) { const f = L.alTope; L.alTope = null; f(); } } }); return true; } return false; };
     if (conRV) { const g = (_, m) => { if (!L.vivo) return; visto = m.mediaTime; if (!v.paused && L.hasta !== -1) { L.i = L.cerca(m.mediaTime - L.off); if (topa()) { v.requestVideoFrameCallback(g); return; } } al('foto'); v.requestVideoFrameCallback(g); }; v.requestVideoFrameCallback(g); }
     else rv = setInterval(() => { if (!v.paused) { L.i = L.cerca(v.currentTime - L.off); if (!topa()) al('foto'); } }, 25);
     v.addEventListener('ended', () => { if (!L.vivo) return; L.i = L.N - 1; al('foto'); al('para'); if (L.alTope) { const f = L.alTope; L.alTope = null; L.hasta = null; f(); } });
@@ -48,11 +49,11 @@ const TC = (() => {
     }
     L.despierta = () => { if (!L.vivo || !v.paused) return; visto = null; sordo = 0; L.ve(L.i); };   // al volver a la app
     L.ve = i => {   // pide un fotograma; si llegan muchos seguidos, solo se busca el último
-      if (!v.paused) { v.pause(); al('para'); } L.i = Math.max(0, Math.min(L.N - 1, Math.round(i))); quiere = L.i;
+      if (!v.paused) { v.pause(); al('para'); } L.i = Math.max(L.r[0], Math.min(L.r[1], Math.round(i))); quiere = L.i;
       if (!yendo) (async () => { yendo = true; try { while (quiere != null && L.vivo) { const q = quiere; quiere = null; await pon(medio(q)); if (L.vivo) al('foto'); if (quiere == null && L.vivo && v.paused) await asegura(q); } if (L.vivo) repinta(); } finally { yendo = false; } })();
     };
-    L.va = async i => { v.pause(); quiere = null; L.i = Math.max(0, Math.min(L.N - 1, Math.round(i))); const q = L.i; await pon(medio(q), true); if (L.vivo && L.i === q) await asegura(q); if (L.vivo) repinta(); };
-    L.anda = async r => { if (L.i >= L.N - 2) await L.va(0); try { v.playbackRate = Math.min(16, Math.max(0.0625, r)); } catch (e) { v.playbackRate = 1; } await v.play(); al('anda'); };
+    L.va = async (i, ya) => { v.pause(); quiere = null; L.i = Math.max(L.r[0], Math.min(L.r[1], Math.round(i))); const q = L.i; await pon(medio(q), true); if (ya) { turno++; if (visto != null) L.i = L.cerca(visto - L.off); return; } if (L.vivo && L.i === q) await asegura(q); if (L.vivo) repinta(); };
+    L.anda = async r => { if (L.i >= L.r[1] - 1) await L.va(L.r[0]); try { v.playbackRate = Math.min(16, Math.max(0.0625, r)); } catch (e) { v.playbackRate = 1; } await v.play(); al('anda'); };
     L.pausa = () => { if (v.paused) return; v.pause(); L.hasta = null; al('para'); L.ve(L.i); };
     L.corre = (i, r) => new Promise((s, n) => { L.hasta = i; L.alTope = s; if (L.i >= i) { L.hasta = null; L.alTope = null; return s(); } L.anda(r).catch(e => { L.hasta = null; L.alTope = null; n(e); }); });
     await L.va(0); return L;
