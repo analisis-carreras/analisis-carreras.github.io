@@ -1,5 +1,5 @@
 // Análisis de Carreras y Técnica · las pantallas propias. Los informes, la base y el formulario vienen de pantallas.js.
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 (function () { const st = document.createElement('style'); st.textContent = TS.CSS; document.head.appendChild(st); })();
 const pv = () => true, vTests = () => vHogar();
 const NIV = [['', 'Sin poner'], ['control', 'Control'], ['auto', 'Autonómico'], ['nac', 'Nacional'], ['inter', 'Internacional']], CAT = [['', 'Sin poner'], ['abs', 'Absoluta'], ['s23', 'Sub-23'], ['s20', 'Sub-20'], ['s18', 'Sub-18'], ['s16', 'Sub-16 o menos'], ['mas', 'Máster']], PIS = [['0', 'Sin poner'], ['1', 'Cubierta'], ['2', 'Aire libre']];
@@ -185,7 +185,7 @@ async function accion(a, g) {
 }
 // del archivo de copia: la firma y las opciones, solo con la forma que toca
 function sanaInf(x) { const o = {}; [['firma', 60], ['sub', 80], ['con', 80]].forEach(([k, n]) => { o[k] = txS(x[k], n); }); if (['com', 'cor', 'sin'].includes(x.nom)) o.nom = x.nom; const l = x.logo; if (l && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(l.d || '') && l.d.length < 2e6 && l.w > 0 && l.h > 0) o.logo = { d: l.d, w: +l.w, h: +l.h }; return o; }
-const MIAS = new Set(['quPdf', 'quVoz', 'quX', 'quMic', 'quMas', 'quQ', 'quNo', 'quCar', 'quMano', 'quVid', 'tecNuevo', 'tecSer', 'tecSerN', 'tecSerE', 'tecSerV', 'tecSerX', 'tecGraba', 'tecDeV', 'tecVer', 'masT', 'tecAbre', 'tecInf', 'tecVid', 'tecSaca', 'tecVidX', 'tecSinV', 'tecBorra', 'tecOye', 'tecKE', 'tecKL', 'tecKF', 'tecKZ', 'tecKU', 'tecCE', 'tecCI', 'tecCM', 'pasV', 'pasEx', 'pasFu', 'graba', 'vMide', 'vSaca', 'vBorra', 'vMas', 'tab', 'nueva', 'conVideo', 'visto', 'atras', 'verCar', 'verAt', 'verT', 'verA', 'masC', 'masA', 'ejFuera', 'cmVer', 'infUno', 'p_sx', 'p_nivel', 'p_cat', 'p_cub', 'mio', 'compa', 'compaN', 'compaOk', 'borraC', 'atNom', 'atJun', 'abreArch', 'copia', 'copiaNo', 'sinInst', 'instala', 'traeX', 'traeOk', 'logoX', 'todoX']);
+const MIAS = new Set(['quPdf', 'quVoz', 'quX', 'quMic', 'quMas', 'quQ', 'quNo', 'quCar', 'quMano', 'quVid', 'tecNuevo', 'tecSer', 'tecSerN', 'tecSerE', 'tecSerV', 'tecSerX', 'tecAuT', 'tecAuI', 'tecAuOk', 'tecGraba', 'tecDeV', 'tecVer', 'masT', 'tecAbre', 'tecInf', 'tecVid', 'tecSaca', 'tecVidX', 'tecSinV', 'tecBorra', 'tecOye', 'tecKE', 'tecKL', 'tecKF', 'tecKZ', 'tecKU', 'tecCE', 'tecCI', 'tecCM', 'pasV', 'pasEx', 'pasFu', 'graba', 'vMide', 'vSaca', 'vBorra', 'vMas', 'tab', 'nueva', 'conVideo', 'visto', 'atras', 'verCar', 'verAt', 'verT', 'verA', 'masC', 'masA', 'ejFuera', 'cmVer', 'infUno', 'p_sx', 'p_nivel', 'p_cat', 'p_cub', 'mio', 'compa', 'compaN', 'compaOk', 'borraC', 'atNom', 'atJun', 'abreArch', 'copia', 'copiaNo', 'sinInst', 'instala', 'traeX', 'traeOk', 'logoX', 'todoX']);
 document.addEventListener('click', async e => {
   const t = e.target.closest && e.target.closest('[data-act]'); if (!t || t.disabled) return; const a = t.dataset.act, g = t.dataset.arg || '';
   try {
