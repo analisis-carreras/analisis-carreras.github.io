@@ -235,7 +235,7 @@ function deTest(F) {
   return o;
 }
 const sirve = tp => tp === 'compe' || tp === 'l30' || tp === 'l20' || tp === 'p30' || tp === 'c30' || !!(TS() && TS().SERIES[tp]);
-const SALTX = { mov: 'primer movimiento', luz: 'fogonazo o humo de la pistola', son: 'sonido del disparo', ofi: 'tiempo oficial (contando hacia atrás desde la meta)', paso: 'al pasar por la línea de 0 m' };
+const SALTX = { mov: 'primer movimiento', luz: 'fogonazo o humo de la pistola', son: 'sonido del disparo', ofi: 'tiempo final conocido (contando hacia atrás desde la meta)', paso: 'al pasar por la línea de 0 m' };
 // pasa lo medido al formulario: a partir de aquí es un test normal (gráficas, comparaciones, validar…)
 function aTest(F, R) {
   const d = F.d, tp = F.tipo, T0 = R.tandas[0];
@@ -263,7 +263,7 @@ function notaCam(c) {
 function calcula(T, o) {
   if (T.fijo) return T.fijo;
   const N = T.pts.length, k = o.k || 1, m = i => T.m[i] ? T.m[i].t : null, W = T.man || {}; let ini = m(0), sal = o.sal;
-  if (o.ini0 !== undefined) ini = o.ini0; else if (o.sal === 'ofi') { const fin = m(N); ini = fin != null && o.oficial > 0 ? fin - o.oficial / k : null; }
+  if (o.ini0 !== undefined) ini = o.ini0; else if (o.sal === 'ofi') { const fin = m(N); const of = o.cada ? T.of : o.oficial; ini = fin != null && of > 0 ? fin - of / k : null; }
   const mas = o.sal === 'mov' && o.reac > 0 ? o.reac : 0;
   return { t: T.pts.map((_, i) => { const x = m(i + 1); return i in W ? W[i] : x == null || ini == null ? null : (x - ini) * k + mas; }), ini, sal, fps: o.fps, err: 1 / o.fps, n: T.pts.filter((_, i) => m(i + 1) != null || W[i] != null).length, cam: ini != null && T.pts.some((_, i) => !(i in W) && m(i + 1) != null) };
 }
@@ -359,7 +359,7 @@ const PANT = {
     if (o0.tipo === 'compe' && !S.g) o += '<h3>Marca oficial (si la sabes)</h3><input class="cmx-in" data-ci="oficial" inputmode="decimal" placeholder="52,28" value="' + (S.oficial ? fS(S.oficial, 2) : '') + '" aria-label="Marca oficial"><p class="cmx-m">Con ella puedes sacar los parciales aunque la salida no se vea: se cuenta hacia atrás desde la meta.</p>';
     o += '<details class="cmx-d"><summary>Cómo colocar el móvil</summary><ul class="cmx-l"><li>Quieto (trípode o apoyado), en horizontal y con buena luz.</li>'
       + (o0.vallas ? '<li>Sigue a quien corre girando el móvil: lo que marcas es cuándo toca el suelo después de cada valla.</li>' : D <= 30 ? '<li>De lado, a 10 m o más de la calle, a la altura de la mitad del recorrido.</li><li>El cono de cada marca no va en su sitio exacto: mira abajo dónde ponerlo.</li>' : S.g ? '<li>Sigue al grupo girando el móvil y procura que quepan todos. Si alguien se queda fuera en un punto, lo dejas en blanco.</li>' : '<li>Sigue a quien corre girando el móvil y marca cuando el pecho llega a cada línea.</li>')
-      + (o0.gun ? '<li>Para usar el disparo, que se vea la pistola. Si no se ve, vale el sonido o el tiempo oficial.</li>' : '') + '<li>No hagas zoom mientras grabas.</li></ul></details>';
+      + (o0.gun ? '<li>Para usar el disparo, que se vea la pistola. Si no se ve, vale el sonido o el tiempo final, contando desde la meta.</li>' : '') + '<li>No hagas zoom mientras grabas.</li></ul></details>';
     if (D <= 30 && !o0.lib) o += conosHTML();
     return o + '<p class="cmx-m cmx-pie">El vídeo no se sube a ningún sitio: se mira en este móvil y ' + (S.g && S.g.tx ? 'solo se guardan los tiempos' : 'a la ficha solo pasan los tiempos') + '.</p></div><input type="file" accept="video/*,.mov,.mp4,.webm" class="cmx-file" multiple hidden>';
   },
@@ -444,14 +444,20 @@ async function aOjo(f) {   // archivo que no se sabe leer: se mide el ritmo de f
   const v = V, M = []; if (conRV()) { let sigue = true; const g = (_, m) => { M.push(m.mediaTime); if (sigue) v.requestVideoFrameCallback(g); }; v.requestVideoFrameCallback(g); v.playbackRate = 0.25; try { await v.play(); } catch (_) { } await new Promise(r => setTimeout(r, 1500)); v.pause(); sigue = false; v.playbackRate = 1; }
   const dt = M.length > 4 ? dtDe(M) : 1 / 30, P = []; for (let t = 0; t < v.duration; t += dt) P.push(t); return { cont: '?', pts: P, dt, fps: fpsNom(1 / dt), cap: null, au: null, saltos: 0, dur: v.duration };
 }
-const ctx = () => Object.assign({ k: S.f ? S.f.k || 1 : S.k0 || 1, fps: S.f ? S.f.fps || S.fps : S.f0 || S.fps, sal: S.sal, oficial: S.oficial, reac: S.reac }, S.g && S.sal === 'ofi' ? { ini0: iniG() } : {});
+const ctx = () => Object.assign({ k: S.f ? S.f.k || 1 : S.k0 || 1, fps: S.f ? S.f.fps || S.fps : S.f0 || S.fps, sal: S.sal, oficial: S.oficial, reac: S.reac }, S.g && S.sal === 'ofi' ? (S.g.comun ? { ini0: iniG() } : { cada: true }) : {});
+// sin ver la salida: con el tiempo final se marca primero la meta y se va hacia atrás, hasta el primer punto
+const hayFin = () => S.g ? S.T[S.g.comun ? 'some' : 'every'](t => t.of > 0) : S.oficial > 0;
+function sigPt(a, ok) {   // el siguiente punto sin marcar; -1 si no queda ninguno
+  const N = T0().pts.length, L = []; if (S.sal === 'ofi') for (let i = N; i > 0; i--) L.push(i); else for (let i = 0; i <= N; i++) L.push(i);
+  const p = L.indexOf(a), Q = L.slice(p + 1).concat(L.slice(0, p + 1)).filter(i => !ok(i)); return Q.length ? Q[0] : -1;
+}
 function listo() {
   const c = $('[data-r="car"]'); if (c) c.hidden = true; const rg = $('.cmx-rg'); if (rg) rg.max = S.f.R.pts.length - 1;
   if (S.f.pre) { S.f.pre.forEach((t, j) => { if (j <= T0().pts.length) (S.g ? S.T : [T0()]).forEach(x => { x.pre[j] = t; }); }); S.f.pre = null; }
   else if (S.o.gun && S.f.ini && !T0().m[0]) { (S.g ? S.T : [T0()]).forEach(x => { x.m[0] = Object.assign({}, S.f.ini.m); }); S.sal = S.f.ini.sal; S.act = 1; dice('He puesto la misma salida que antes: es el mismo vídeo.'); }
   if (S.f.duda) return preguntaLenta();
-  if (S.g) { const j = faltaG(); S.act = j < 0 ? T0().pts.length : j; }
-  const f0d = S.f.desde; S.f.desde = null; pinta(); ve(T0().pre[0] != null ? cerca(T0().pre[0] - 0.4) : T0().m[0] ? cerca(T0().m[0].t) : f0d != null ? Math.min(cerca(f0d) + Math.round(1 / S.f.R.dt), S.f.R.pts.length - 1) : 0);
+  if (S.g) { const j = faltaG(); S.act = j < 0 ? T0().pts.length : S.sal === 'ofi' && !hayFin() ? 0 : j; }
+  const f0d = S.f.desde; S.f.desde = null; S.f.t0 = f0d || 0; pinta(); ve(T0().pre[0] != null ? cerca(T0().pre[0] - 0.4) : T0().m[0] ? cerca(T0().m[0].t) : f0d != null ? Math.min(cerca(f0d) + Math.round(1 / S.f.R.dt), S.f.R.pts.length - 1) : 0);
   if (S.f.igual) { dice(S.f.igual === '2' ? 'Entero a cámara lenta, como el vídeo de antes: lo paso a tiempo real.' : 'A velocidad normal, como el vídeo de antes: cada tiempo baila ' + errTxt(S.f.fps) + '.', 4200); S.f.igual = null; }
   else if (S.f.auto) dice('Venía a cámara lenta (grabado a ' + n(S.f.fps) + ', guardado a ' + n(S.f.R.fps) + '): los tiempos salen ya en tiempo real.', 5200);
   else if (S.f.grabado && S.f.fps < S.fps * 0.8) dice('La cámara ha grabado a ' + n(S.f.fps, S.f.fps % 1 ? 1 : 0) + ' fps: cada tiempo baila ' + errTxt(S.f.fps) + '.', 5200);
@@ -490,7 +496,7 @@ function marca() {
   const T = T0(), f = S.f; if (!f || !f.R) return; if (V && !V.paused) V.pause();
   if (S.g && granG()) return;
   if (T.fijo || T.ya != null) { dice('Esta ya está medida. Pulsa «Volver a medirla» si quieres repetirla.'); return; }
-  if (S.act === 0 && S.sal === 'ofi') { S.act = 1; pinta(); saltaA(1); return; }
+  if (S.act === 0 && S.sal === 'ofi') { if (!hayFin()) { dice(S.g && !S.g.comun ? 'Pon el tiempo final de cada uno.' : 'Pon primero el tiempo final.'); const x = $('[data-r="her"] input'); if (x) x.focus(); return; } const j = sigPt(0, i => S.g ? completoG(i) : !!T.m[i]); S.act = j < 0 ? T.pts.length : j; pinta(); saltaA(S.act); return; }
   if (S.act > 0 && S.o.lib && S.act > T.pts.length) T.pts.push({ et: 'Marca ' + S.act, m: S.act });
   const ds = S.sal === 'son' && f.gt != null ? f.gt - (S.disp || 0) / vSon() : null;
   T.m[S.act] = { t: S.act === 0 && ds != null && cerca(ds) === S.i ? ds : f.R.pts[S.i] }; if (S.act === 0) S.f.ini = S.sal === 'luz' || S.sal === 'son' ? { m: T.m[0], sal: S.sal } : null;
@@ -502,8 +508,7 @@ function trasMarca() {
   const T = T0(), N = T.pts.length, des = desorden(calcula(T, ctx()).t);
   if (des >= 0) dice(T.pts[des].et + ' queda antes que lo anterior: revísalo.', 4200);
   if (S.o.lib) { S.act = Math.max(...Object.keys(T.m).map(Number)) + 1; if (S.act > N) T.pts.push({ et: 'Marca ' + S.act, m: S.act }); pinta(); return; }
-  let j = -1; for (let i = S.act + 1; i <= N; i++) if (!T.m[i]) { j = i; break; }
-  if (j < 0) for (let i = S.sal === 'ofi' ? 1 : 0; i <= N; i++) if (!T.m[i]) { j = i; break; }
+  const j = sigPt(S.act, i => !!T.m[i]);
   if (j < 0) { S.act = N; pinta(); const q = S.T.findIndex((t, i) => i !== S.ti && !t.fijo && t.ya == null && !Object.keys(t.m).length); dice(q >= 0 ? 'Hecho: ' + T.et + '. Sigue con ' + S.T[q].et + ' o mira los tiempos.' : 'Todo marcado: pulsa «Tiempos».'); return; }
   S.act = j; pinta(); saltaA(j);
 }
@@ -517,7 +522,20 @@ function previstoDe(T, j) {
   if (S.oficial > 0 && S.o.dist) return b.t + (q - b.m) / (S.o.dist / (S.oficial / k)) * 0.9;
   return S.o.lanz ? b.t + (q - b.m) / 11 / k : b.i === 0 ? b.t + (q / 10.2 + 0.5) / k : b.t + (q - b.m) / 10 * 0.9 / k;
 }
-function saltaA(j) { if (!S.salto) return; const t = previsto(j); if (t != null) { const i = cerca(t); if (S.g || i > S.i || T0().pre[j] != null) ve(i); } }
+// hacia atrás: un poco antes de donde tocaría el punto, con la velocidad del tramo de después
+function previstoAtras(j) {
+  const k = ctx().k, P = S.f.R.pts, N = T0().pts.length, L = [];
+  if (j === N && !S.T.some(t => t.m[N])) {   // la meta: si aún está al principio, a donde llegaría si se hubiera grabado desde el disparo
+    const of = Math.min(...(S.g ? S.T.map(t => t.of) : [S.oficial]).filter(x => x > 0)); if (!(of < 1e9) || P[S.i] - S.f.t0 > of / k / 3) return null; return Math.min(S.f.t0 + of / k, P[P.length - 1]);
+  }
+  S.T.forEach(t => {
+    if (t.m[j]) return; const ini = calcula(t, ctx()).ini, B = []; for (let i = j + 1; i <= N; i++) if (t.m[i]) B.push({ m: t.pts[i - 1].m, t: t.m[i].t }); if (ini == null || !B.length) return;
+    const b = B[0], c = B[1], q = t.pts[j - 1].m, v = c && c.t > b.t ? (c.m - b.m) / (c.t - b.t) : b.m / (b.t - ini), e = (b.m - q) / v; if (!(v > 0)) return;
+    let x = b.t - e * (c ? 1.06 : 1.15); if (q <= 40) x = Math.min(x, ini + (q / 10.2 + 0.5) / k); L.push({ x: Math.max(x, ini), e: b.t - e });
+  });
+  if (!L.length) return null; if (Math.max(...L.map(x => x.e)) < P[0]) dice(T0().pts[j - 1].et + ' quizá queda antes de que empiece el vídeo. Si no sale, pulsa «Tiempos».', 5200); return Math.min(...L.map(x => x.x));
+}
+function saltaA(j) { if (!S.salto) return; if (S.sal === 'ofi') { const t = previstoAtras(j); if (t != null) ve(cerca(t)); return; } const t = previsto(j); if (t != null) { const i = cerca(t); if (S.g || i > S.i || T0().pre[j] != null) ve(i); } }
 
 // ---------- buscar la salida ----------
 function gris(roi) {   // la zona elegida, en 32×32 grises
@@ -647,7 +665,7 @@ function pinta() {
   const td = $('[data-r="tand"]'); if (td) { td.hidden = S.T.length < 2 || !!S.g; td.innerHTML = S.T.length < 2 || S.g ? '' : S.T.map((t, i) => { const r = calcula(t, c), u = r.t[r.t.length - 1]; return '<button type="button" data-cm="tan|' + i + '" aria-pressed="' + (i === S.ti) + '"><b>' + esc(t.et) + '</b><small>' + (u != null ? fS(u, S.o.dec) : t.ya != null ? fS(t.ya, S.o.dec) : '—') + '</small></button>'; }).join(''); }
   const R = calcula(T, c), pt = $('[data-r="pts"]');
   if (pt) {
-    pt.innerHTML = S.g ? ptsG() : [{ et: S.o.lanz ? '0 m' : 'Salida' }].concat(T.pts).map((p, i) => { const hay = T.fijo ? i > 0 && R.t[i - 1] != null : i === 0 ? !!T.m[0] || S.sal === 'ofi' : !!T.m[i], tx = i === 0 ? (S.sal === 'ofi' && !T.fijo ? 'oficial' : hay || T.fijo ? '0' : '·') : hay ? (R.t[i - 1] != null ? fS(R.t[i - 1], S.o.dec) : '✓') : T.pre[i] != null ? '≈' : '·'; return '<button type="button" data-cm="pt|' + i + '" class="' + (hay ? 'cmx-hay' : '') + '" aria-pressed="' + (i === S.act) + '"><b>' + esc(p.et) + '</b><small>' + tx + '</small></button>'; }).join('');
+    pt.innerHTML = S.g ? ptsG() : [{ et: S.o.lanz ? '0 m' : 'Salida' }].concat(T.pts).map((p, i) => { const hay = T.fijo ? i > 0 && R.t[i - 1] != null : i === 0 ? !!T.m[0] || S.sal === 'ofi' : !!T.m[i], tx = i === 0 ? (S.sal === 'ofi' && !T.fijo ? 'desde meta' : hay || T.fijo ? '0' : '·') : hay ? (R.t[i - 1] != null ? fS(R.t[i - 1], S.o.dec) : '✓') : T.pre[i] != null ? '≈' : '·'; return '<button type="button" data-cm="pt|' + i + '" class="' + (hay ? 'cmx-hay' : '') + '" aria-pressed="' + (i === S.act) + '"><b>' + esc(p.et) + '</b><small>' + tx + '</small></button>'; }).join('');
     const a = pt.querySelector('[aria-pressed=true]'); if (a) pt.scrollLeft = Math.max(0, a.offsetLeft - pt.clientWidth / 2 + a.offsetWidth / 2);
   }
   pintaHer(); pintaT(); pintaZ();
@@ -659,13 +677,13 @@ function pintaHer() {
     if (o.lanz) x = '<p class="cmx-m">Salida lanzada: el primer fotograma en que el pecho llega a la línea de 0 m.</p>';
     else if (o.lib) x = '<p class="cmx-m">Marca el momento de empezar a contar.</p>';
     else {
-      const M = o.gun ? [['luz', 'Pistola'], ['son', 'Sonido'], ['mov', 'Movimiento'], ['ofi', 'Oficial']] : [['mov', 'Movimiento'], ['paso', 'Línea'], ['son', 'Sonido']];
+      const M = o.gun ? [['luz', 'Pistola'], ['son', 'Sonido'], ['mov', 'Movimiento'], ['ofi', 'Desde meta']] : [['mov', 'Movimiento'], ['paso', 'Línea'], ['son', 'Sonido']].concat(S.g || S.T.length === 1 ? [['ofi', 'Desde meta']] : []);
       x = seg(M, S.sal, 'salm');
       const bb = bt('busca', S.busca ? 'Buscando…' : 'Buscar automático', 'cmx-sec');
       if (S.sal === 'luz') x += '<p class="cmx-m">El primer fotograma con luz o humo. Ponte justo antes, toca la pistola en la imagen y pulsa buscar.</p><div class="cmx-dos">' + bt('oye', 'Ir al disparo', 'cmx-sec') + bb + '</div>';
       else if (S.sal === 'mov') x += '<p class="cmx-m">El primer movimiento. Ponte cuando está quieto, toca al atleta en la imagen y pulsa buscar.</p><div class="cmx-dos">' + bb + (o.gun && !(S.g && !S.g.comun) ? '<input class="cmx-in" data-ci="reac" inputmode="decimal" placeholder="Reacción: 0,158" aria-label="Tiempo de reacción oficial" value="' + (S.reac ? fS(S.reac, 3) : '') + '">' : '') + '</div>';
       else if (S.sal === 'son') x += '<p class="cmx-m">El sonido tarda: pon a cuántos metros del móvil estaba y lo descuento.</p><div class="cmx-dos"><input class="cmx-in" data-ci="disp" inputmode="decimal" placeholder="Metros: 20" aria-label="Metros hasta el disparo" value="' + (S.disp ? n(S.disp, S.disp % 1 ? 1 : 0) : '') + '">' + bt(S.f.golpes && S.f.golpes.length > 1 ? 'oyeOtro' : 'oye', S.f.golpes && S.f.golpes.length > 1 ? 'Otro sonido' : 'Buscar automático', 'cmx-sec') + '</div>';
-      else if (S.sal === 'ofi') x += S.g ? '<p class="cmx-m">No hace falta ver la salida: marca la meta y cuento hacia atrás con la marca oficial. Con la de una sola persona basta.</p>' + oficialesG() : '<p class="cmx-m">No hace falta ver la salida: marca la meta y cuento hacia atrás con la marca oficial.</p><input class="cmx-in" data-ci="oficial" inputmode="decimal" placeholder="Marca oficial: 52,28" aria-label="Marca oficial" value="' + (S.oficial ? fS(S.oficial, 2) : '') + '">';
+      else if (S.sal === 'ofi') x += S.g ? '<p class="cmx-m">No hace falta ver la salida: pon el tiempo final, marca la meta y ve hacia atrás, punto a punto.' + (S.g.comun ? ' Con el tiempo de una sola persona basta.' : '') + '</p>' + oficialesG() : '<p class="cmx-m">No hace falta ver la salida: pon el tiempo final, marca la meta y ve hacia atrás, punto a punto.</p><input class="cmx-in" data-ci="oficial" inputmode="decimal" placeholder="Tiempo final: 50,00" aria-label="Tiempo final" value="' + (S.oficial ? fS(S.oficial, o.dec) : '') + '">';
       else x += '<p class="cmx-m">El primer fotograma en que el pecho llega a la línea de salida.</p>';
     }
     if (S.g) { const [y, tx, si] = herG(x); h.innerHTML = y; b.textContent = tx; b.disabled = !si; return; }
@@ -677,7 +695,7 @@ function pintaHer() {
   if (T.m[a]) x += '<div class="cmx-qt">' + bt('quita', 'Quitar esta marca', 'cmx-lnk') + '</div>';
   else if (a > 0 && !o.lib) x += '<label class="cmx-sa"><input type="checkbox" data-ci="salto"' + (S.salto ? ' checked' : '') + '> Al marcar, saltar hasta cerca del siguiente punto</label>';
   h.innerHTML = x; const et = a === 0 ? (o.lanz ? '0 m' : 'la salida') : (T.pts[a - 1] || { et: 'aquí' }).et;
-  b.textContent = a === 0 && S.sal === 'ofi' ? 'Seguir' : (T.m[a] ? 'Cambiar ' + et + ' a este fotograma' : 'Marcar ' + et);
+  b.textContent = a === 0 && S.sal === 'ofi' ? 'Ir a la meta' : (T.m[a] ? 'Cambiar ' + et + ' a este fotograma' : 'Marcar ' + et);
 }
 function caja0() { const st = $('.cmx-v'), v = V; if (!st || !v || !v.videoWidth) return null; const a = st.getBoundingClientRect(), b = v.getBoundingClientRect(), k = Math.min(b.width / v.videoWidth, b.height / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k; return { x: b.left + (b.width - w) / 2, y: b.top + (b.height - h) / 2, w, h, ax: a.left, ay: a.top }; }
 function pintaZ() {
@@ -707,13 +725,13 @@ function toca(x, y) {   // tocar la imagen: dónde mirar para buscar la salida
 
 // ---------- los tiempos ----------
 function resultado() {
-  const c = ctx(), TT = S.T.map(t => ({ t, r: calcula(t, c) })).filter(x => (x.r.n > 0 && x.r.t.some(y => y != null)) || (S.g && x.t.of > 0)); if (!TT.length) return null;
+  const c = ctx(), TT = S.T.map(t => ({ t, r: calcula(t, c) })).filter(x => (x.r.n > 0 && x.r.t.some(y => y != null)) || (S.g && S.g.dest === 'compe' && x.t.of > 0)); if (!TT.length) return null;
   const R0 = TT.find(x => x.t === T0()) || TT[0];
   return { tandas: TT.map(x => ({ id: x.t.id, et: x.t.et, pts: x.t.pts, t: x.r.t, of: x.t.of || null, cam: !!x.r.cam })), cam: TT.some(x => x.r.cam), fps: Math.min(...TT.map(x => x.r.fps)), err: Math.max(...TT.map(x => x.r.err)), sal: R0.r.sal, oficial: S.oficial, reac: S.sal === 'mov' && S.reac ? S.reac : null, p: S.p, at: S.at };
 }
 function finHTML() {
   const o = S.o, R = resultado(), T = TS(); let h = cab('Tiempos', o.tit, 'marca') + '</header><div class="cmx-s">';
-  if (!R) return h + '<p class="cmx-p">' + (S.sal === 'ofi' && !(S.oficial > 0) ? 'Falta la marca oficial.' : S.sal === 'ofi' ? 'Falta marcar la meta.' : 'Falta marcar la salida y al menos un punto.') + '</p></div><footer class="cmx-f">' + bt('marca', 'Volver al vídeo', 'cmx-pri') + '</footer>';
+  if (!R) return h + '<p class="cmx-p">' + (S.sal === 'ofi' && !(S.oficial > 0) ? 'Falta el tiempo final.' : S.sal === 'ofi' ? 'Falta marcar la meta.' : 'Falta marcar la salida y al menos un punto.') + '</p></div><footer class="cmx-f">' + bt('marca', 'Volver al vídeo', 'cmx-pri') + '</footer>';
   R.tandas.forEach(x => {
     const L = []; let a = 0, m = 0, et = o.lanz ? '0' : 'Salida', ok = true; x.pts.forEach((p, i) => { const t = x.t[i]; if (t == null) { return; } L.push({ et: p.et, acu: t, par: t - a, m: p.m - m, de: et, hasta: p.et }); if (t <= a) ok = false; a = t; m = p.m; et = p.et; });
     if (R.tandas.length > 1) h += '<h3>' + esc(x.et) + '</h3>'; if (!ok) h += '<p class="cmx-mal">Hay puntos en desorden: vuelve al vídeo y revísalos.</p>';
@@ -794,9 +812,9 @@ const nomG = t => esc(t.et), hayG = (t, j) => !!t.m[j];
 function iniG() {   // con marcas oficiales: la salida, contando hacia atrás desde la meta de quien la tenga
   const k = S.f && S.f.k || S.k0 || 1, N = S.T[0].pts.length, L = S.T.filter(t => t.of > 0 && t.m[N]).map(t => t.m[N].t - t.of / k); return L.length ? L.reduce((a, b) => a + b, 0) / L.length : null;
 }
-const completoG = j => S.T.every(t => hayG(t, j)), faltaG = () => { const N = S.T[0].pts.length; for (let j = S.sal === 'ofi' ? 1 : 0; j <= N; j++) if (!completoG(j)) return j; return -1; };
+const completoG = j => S.T.every(t => hayG(t, j)), faltaG = () => sigPt(-1, completoG), sinSal = () => S.g.comun || S.sal === 'ofi';   // sinSal: en la salida no hay que tocar a nadie
 function tocaG(i) {
-  const f = S.f, t = S.T[i], j = S.act; if (!f || !f.R || !t || S.busca) return; if (V && !V.paused) V.pause(); if (j === 0 && S.g.comun) return;
+  const f = S.f, t = S.T[i], j = S.act; if (!f || !f.R || !t || S.busca) return; if (V && !V.paused) V.pause(); if (j === 0 && sinSal()) return;
   if (hayG(t, j)) { if (S.sel === i) S.sel = -1; else { S.sel = i; S.ti = i; ve(cerca(t.m[j].t)); } pinta(); return; }   // ya está: va a su fotograma, por si hay que moverla
   ponG(i);
 }
@@ -806,32 +824,32 @@ function ponG(i) {
   if (completoG(j)) sigueG(); else pinta();
 }
 function sigueG() {
-  const N = S.T[0].pts.length; let j = -1; for (let k = S.act + 1; k <= N; k++) if (!completoG(k)) { j = k; break; } if (j < 0) j = faltaG(); S.sel = -1;
+  const j = sigPt(S.act, completoG); S.sel = -1;
   if (j < 0) { pinta(); dice('Todo marcado: pulsa «Tiempos».'); return; } S.act = j; pinta(); saltaA(j);
 }
 function salidaG() { S.T.forEach(t => { t.m[0] = Object.assign({}, S.T[S.ti].m[0]); }); guardaBor(); sigueG(); }
 function granG() {   // el botón grande de abajo
-  if (S.act === 0 && S.g.comun) return false; if (!S.f || !S.f.R) return true;
+  if (S.act === 0 && sinSal()) return false; if (!S.f || !S.f.R) return true;
   if (S.sel >= 0) ponG(S.sel); else if (faltaG() < 0) va('fin'); else if (completoG(S.act)) sigueG(); else dice('Toca el nombre de quien llega.'); return true;
 }
 function chipsG() {
   const j = S.act, c = ctx(), L = S.T.map((t, i) => ({ i, t, v: j ? calcula(t, c).t[j - 1] : null, hay: hayG(t, j) })), O = L.filter(x => x.hay && x.v != null).sort((a, b) => a.v - b.v), k = S.T.length;
   return '<div class="cmx-gat" style="grid-template-columns:repeat(' + (k <= 4 ? 2 : k <= 9 ? 3 : 4) + ',minmax(0,1fr))">' + L.map(x => { const p = O.indexOf(x), s = !x.hay ? '—' : j === 0 ? 'marcada' : x.v == null ? '✓' : fS(x.v, S.o.dec) + (p > 0 ? ' <i>+' + fS(x.v - O[0].v, S.o.dec) + '</i>' : ''); return '<button type="button" data-cm="gm|' + x.i + '" class="' + (x.hay ? 'cmx-hay' : '') + '" aria-pressed="' + (S.sel === x.i) + '" style="--c:' + colG(x.i) + '"><b>' + nomG(x.t) + '</b><small>' + s + '</small></button>'; }).join('') + '</div>';
 }
-function oficialesG() { return '<div class="cmx-ofs">' + S.T.map((t, i) => '<label class="cmx-la">' + nomG(t) + '<input class="cmx-in" data-ci="of|' + i + '" inputmode="decimal" placeholder="Oficial" value="' + (t.of ? fS(t.of, 2) : '') + '"></label>').join('') + '</div>'; }
+function oficialesG() { return '<div class="cmx-ofs">' + S.T.map((t, i) => '<label class="cmx-la">' + nomG(t) + '<input class="cmx-in" data-ci="of|' + i + '" inputmode="decimal" placeholder="Final: 50,00" value="' + (t.of ? fS(t.of, S.o.dec) : '') + '"></label>').join('') + '</div>'; }
 // devuelve [html, botón grande, activo]
 function herG(x0) {
   const j = S.act, T = S.T, p = j ? T[0].pts[j - 1] : null, o = S.o;
-  if (j === 0 && S.g.comun) return [x0, S.sal === 'ofi' ? 'Seguir' : T[0].m[0] ? 'Cambiar la salida a este fotograma' : 'Marcar la salida', true];
-  let x = (j === 0 ? x0 : '<p class="cmx-m">' + criterio(j) + ' Avanza y toca el nombre de cada uno al llegar.</p>') + chipsG();
+  if (j === 0 && sinSal()) return [x0, S.sal === 'ofi' ? 'Ir a la meta' : T[0].m[0] ? 'Cambiar la salida a este fotograma' : 'Marcar la salida', true];
+  let x = (j === 0 ? x0 : '<p class="cmx-m">' + criterio(j) + (S.sal === 'ofi' ? ' Búscalo y toca' : ' Avanza y toca') + ' el nombre de cada uno al llegar.</p>') + chipsG();
   if (S.sel >= 0) x += '<div class="cmx-qt">' + bt('quita', 'Quitar la marca de ' + nomG(T[S.sel]), 'cmx-lnk') + '</div>';
   else if (j) x += '<label class="cmx-sa"><input type="checkbox" data-ci="salto"' + (S.salto ? ' checked' : '') + '> Con todos marcados, saltar hasta cerca del siguiente punto</label>';
   const et = j ? p.et : o.lanz ? '0 m' : 'la salida';
-  return [x, S.sel >= 0 ? 'Mover a ' + T[S.sel].et + ' a este fotograma' : faltaG() < 0 ? 'Ver los tiempos' : completoG(j) ? 'Siguiente: ' + (j < T[0].pts.length ? T[0].pts[j].et : (T[0].pts[faltaG() - 1] || { et: 'la salida' }).et) : 'Toca a quien llega a ' + et, S.sel >= 0 || completoG(j)];
+  return [x, S.sel >= 0 ? 'Mover a ' + T[S.sel].et + ' a este fotograma' : faltaG() < 0 ? 'Ver los tiempos' : completoG(j) ? 'Siguiente: ' + (S.sal === 'ofi' ? T[0].pts[sigPt(j, completoG) - 1].et : j < T[0].pts.length ? T[0].pts[j].et : (T[0].pts[faltaG() - 1] || { et: 'la salida' }).et) : 'Toca a quien llega a ' + et, S.sel >= 0 || completoG(j)];
 }
 function ptsG() {
   const N = S.T.length, c = ctx();
-  return [{ et: S.o.lanz ? '0 m' : 'Salida' }].concat(S.T[0].pts).map((p, j) => { const k = S.T.filter(t => hayG(t, j)).length, ok = k === N || (j === 0 && S.sal === 'ofi'), v = j ? S.T.map(t => calcula(t, c).t[j - 1]).filter(x => x != null) : [], tx = j === 0 && S.sal === 'ofi' ? 'oficial' : ok ? (j ? (v.length ? fS(Math.min(...v), S.o.dec) : '✓') : '0') : k ? k + ' de ' + N : S.T[0].pre[j] != null ? '≈' : '·'; return '<button type="button" data-cm="pt|' + j + '" class="' + (ok ? 'cmx-hay' : '') + '" aria-pressed="' + (j === S.act) + '"><b>' + esc(p.et) + '</b><small>' + tx + '</small></button>'; }).join('');
+  return [{ et: S.o.lanz ? '0 m' : 'Salida' }].concat(S.T[0].pts).map((p, j) => { const k = S.T.filter(t => hayG(t, j)).length, ok = k === N || (j === 0 && S.sal === 'ofi'), v = j ? S.T.map(t => calcula(t, c).t[j - 1]).filter(x => x != null) : [], tx = j === 0 && S.sal === 'ofi' ? 'desde meta' : ok ? (j ? (v.length ? fS(Math.min(...v), S.o.dec) : '✓') : '0') : k ? k + ' de ' + N : S.T[0].pre[j] != null ? '≈' : '·'; return '<button type="button" data-cm="pt|' + j + '" class="' + (ok ? 'cmx-hay' : '') + '" aria-pressed="' + (j === S.act) + '"><b>' + esc(p.et) + '</b><small>' + tx + '</small></button>'; }).join('');
 }
 
 // ---- la tabla: una fila por atleta, una columna por punto. Se puede escribir en ella (también sin vídeo)
@@ -893,12 +911,12 @@ async function pasaG() {
   const g = S.g, yo = S, R = resultado(); if (!R || g.ocup) return; if (!/^\d{4}-\d\d-\d\d$/.test(g.dia)) { dice('Pon la fecha'); return; }
   const mal = filasG().find(f => desorden(f.v) >= 0); if (mal) { dice(mal.t.et + ': los tiempos no van a más. Revísalo antes de guardar.', 4200); S.gw = 'acu'; repinta(); return; }
   const Q = R.tandas.filter(x => !(g.est[x.id] && g.est[x.id].st === 'ok')); g.ocup = true; repinta();
-  const datos = { gid: g.gid, dest: g.dest, prueba: g.prueba, tipo: g.dest === 'test' ? g.tipo : 'compe', D: +g.D || S.o.dist, tramo: g.tramo, dia: g.dia, c: Object.assign({}, g.c), ver: g.ver, fps: R.fps, err: R.err, sal: R.sal, filas: Q.map(x => ({ id: x.id, k: S.T.findIndex(t => t.id === x.id), t: x.t, pts: x.pts, of: x.of, cam: x.cam, n: x.et, ext: !!(g.atletas.find(a => a.id === x.id) || {}).ext })) };
+  const datos = { gid: g.gid, dest: g.dest, prueba: g.prueba, tipo: g.dest === 'test' ? g.tipo : 'compe', D: +g.D || S.o.dist, tramo: g.tramo, dia: g.dia, c: Object.assign({}, g.c), ver: g.ver, fps: R.fps, err: R.err, sal: R.sal, filas: Q.map(x => ({ id: x.id, k: S.T.findIndex(t => t.id === x.id), t: x.t, pts: x.pts, of: g.dest === 'compe' ? x.of : null, cam: x.cam, n: x.et, ext: !!(g.atletas.find(a => a.id === x.id) || {}).ext })) };
   try { await g.guardar(datos, (id, st, tx) => { g.est[id] = { st, tx }; if (S === yo && S.pant === 'fin') repinta(); }); } catch (e) { Q.forEach(x => { if (!g.est[x.id] || g.est[x.id].st !== 'ok') g.est[x.id] = { st: 'mal', tx: 'no se ha podido guardar' }; }); }
   g.ocup = false; if (S !== yo) return; const bien = R.tandas.every(x => g.est[x.id] && g.est[x.id].st === 'ok'); if (bien) { borraBor(); if (S.f && S.f.R && R.cam) hechoV(S.f.v); va('hecho'); } else { repinta(); dice('Falta guardar a alguien: los tiempos siguen aquí.', 4200); }
 }
 const limpiaC = g => ['viento', 'ronda', 'hora'].forEach(k => { delete g.c[k]; });   // lo que cambia de una carrera a la siguiente
-function otraG() { const g = S.g, F = S.fps; g.gid = nuevoGid(); limpiaC(g); g.est = {}; g.info = {}; g.bor = null; empiezaG(false); S.fps = F; repinta(); }
+function otraG() { const g = S.g, F = S.fps, z = S.sal; g.gid = nuevoGid(); limpiaC(g); g.est = {}; g.info = {}; g.bor = null; empiezaG(false); S.fps = F; if (z === 'ofi') S.sal = z; repinta(); }
 
 function grupoHTML() {
   const g = S.g, X = g.tx || {}, T = TS(), k = g.sel.length, D = +g.D || 0, L = g.dest === 'compe' ? (T.TRAMOS[g.prueba] || []) : g.dest === 'serie' ? [0].concat(tramosG(D)) : []; let o = cab(X.tit || 'Varios atletas, un vídeo', X.sub || 'Quién corre y qué parciales') + '</header><div class="cmx-s">';
@@ -910,7 +928,7 @@ function grupoHTML() {
   if (L.length > 1) o += '<h3>Parciales cada</h3>' + op(L.map(x => [x, x ? x + ' m' : 'Solo el total']), g.tramo, 'gtr'); else if (g.dest === 'compe') o += '<p class="cmx-m">' + (T.esVallas(g.prueba) ? (X.pasos || 'Un tiempo por valla y la meta. Los pasos se añaden después, en la competición de cada uno.') : 'Parciales cada ' + g.tramo + ' m.') + '</p>'; else if (g.dest === 'test') { const q = queG(g), P = q ? q.tandas[0].pts : []; o += '<p class="cmx-m">Este test guarda ' + P.map(p => p.et).join(', ') + '.</p>'; }
   o += '<h3>Quién ha corrido' + (k ? ' · ' + k : '') + '</h3>' + (g.atletas.length ? '<div class="cmx-ops cmx-qat">' + g.atletas.map(a => { const i = g.sel.indexOf(a.id); return '<button type="button" data-cm="ga|' + esc(a.id) + '" aria-pressed="' + (i >= 0) + '"' + (i >= 0 ? ' style="--c:' + colG(i) + '"' : '') + (a.no && !(a.soloSerie && g.dest !== 'serie') ? ' disabled' : '') + '>' + (i >= 0 ? '<i>' + (i + 1) + '</i>' : '') + '<span>' + esc(a.n) + (a.no && !(a.soloSerie && g.dest !== 'serie') ? '<small>' + esc(a.no) + '</small>' : '') + '</span></button>'; }).join('') + '</div><p class="cmx-m">Tócalos en el orden de las calles, así los reconoces mejor en el vídeo.</p>' : g.fuera ? '' : '<p class="cmx-m">No tienes atletas con permiso para sus tests.</p>');
   if (g.fuera && g.dest !== 'serie') o += '<label class="cmx-la">' + (X.nombre || 'Alguien que no es de tu grupo') + '<span class="cmx-mas"><input class="cmx-in" data-ci="gext" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="Nombre y apellido" value="' + esc(g.extx || '') + '">' + bt('gext', 'Añadir', 'cmx-sec') + '</span></label><p class="cmx-m">' + (X.pie || 'Varios de golpe, separados por comas. Sus tiempos quedan solo en la carrera, para verla entera y hacer el informe.') + '</p>';
-  if (!(g.dest === 'test' && g.tipo === 'l30')) o += '<h3>La salida</h3>' + seg([[1, 'La misma para todos'], [0, 'Cada uno la suya']], g.comun ? 1 : 0, 'gco');
+  if (!(g.dest === 'test' && g.tipo === 'l30')) o += '<h3>La salida</h3>' + seg([[1, 'La misma para todos'], [0, 'Cada uno la suya']], g.comun ? 1 : 0, 'gco') + '<p class="cmx-m">¿No se ve la salida? Si sabes el tiempo final, en el vídeo elige «Desde meta» y ve hacia atrás.</p>';
   return o + '</div><footer class="cmx-f cmx-f3">' + bt('gmano', 'Escribirlos a mano', 'cmx-sec', k ? '' : ' disabled') + bt('gok', k ? 'Seguir con el vídeo' : 'Elige quién corre', 'cmx-pri', k && queG(g) ? '' : ' disabled') + '</footer>';
 }
 function hechoHTML() {
@@ -1043,7 +1061,7 @@ function alClic(e) {
   else if (a === 'pas') { const i = S.act - 1, v = +S.p[i] || 0; S.p[i] = v ? Math.max(0, v + +g) || null : +g > 0 ? (i > 1 && S.p[i - 1] && i < T.pts.length - 1 ? S.p[i - 1] : 1) : null; pintaHer(); }
   else if (a === 'at') { const i = S.act - 1; S.at[i] = S.at[i] === g ? '' : g; pintaHer(); }
   else if (a === 'fin') { if (V) V.pause(); va('fin'); }
-  else if (a === 'cuadra') { S.sal = 'ofi'; va('fin'); dice('Ahora se cuenta hacia atrás desde la meta con la marca oficial.'); }
+  else if (a === 'cuadra') { S.sal = 'ofi'; va('fin'); dice('Ahora se cuenta hacia atrás desde la meta con el tiempo final.'); }
   else if (a === 'copia') { const t = textoR(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => dice('Copiado'), () => dice('No se ha podido copiar')); }
   else if (a === 'guarda') guarda();
   else if (a === 'pasa') { const R = resultado(), o = S.o; if (!R) return; const mal = R.tandas.find(x => desorden(x.t) >= 0); if (mal) { dice(mal.pts[desorden(mal.t)].et + ' queda antes que lo anterior: revísalo antes de guardar.', 4200); return; } const v = S.f && S.f.v; if (v) { R.dia = v.dia; if (v.seg) R.hora = v.hora; if (S.f.R) hechoV(v); } cierra(); o.alListo(R); }

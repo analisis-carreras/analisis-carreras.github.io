@@ -1,5 +1,5 @@
 // Análisis de Carreras y Técnica · las pantallas propias. Los informes, la base y el formulario vienen de pantallas.js.
-const VERSION = '1.12.0';
+const VERSION = '1.13.0';
 (function () { const st = document.createElement('style'); st.textContent = TS.CSS; document.head.appendChild(st); })();
 const pv = () => true, vTests = () => vHogar();
 const NIV = [['', 'Sin poner'], ['control', 'Control'], ['auto', 'Autonómico'], ['nac', 'Nacional'], ['inter', 'Internacional']], CAT = [['', 'Sin poner'], ['abs', 'Absoluta'], ['s23', 'Sub-23'], ['s20', 'Sub-20'], ['s18', 'Sub-18'], ['s16', 'Sub-16 o menos'], ['mas', 'Máster']], PIS = [['0', 'Sin poner'], ['1', 'Cubierta'], ['2', 'Aire libre']];
