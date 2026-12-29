@@ -1,5 +1,5 @@
 // Análisis de Carreras y Técnica · las pantallas propias. Los informes, la base y el formulario vienen de pantallas.js.
-const VERSION = '1.14.0';
+const VERSION = '1.14.1';
 (function () { const st = document.createElement('style'); st.textContent = TS.CSS; document.head.appendChild(st); })();
 const pv = () => true, vTests = () => vHogar();
 const NIV = [['', 'Sin poner'], ['control', 'Control'], ['auto', 'Autonómico'], ['nac', 'Nacional'], ['inter', 'Internacional']], CAT = [['', 'Sin poner'], ['abs', 'Absoluta'], ['s23', 'Sub-23'], ['s20', 'Sub-20'], ['s18', 'Sub-18'], ['s16', 'Sub-16 o menos'], ['mas', 'Máster']], PIS = [['0', 'Sin poner'], ['1', 'Cubierta'], ['2', 'Aire libre']];
@@ -24,15 +24,20 @@ function vCarreras() {
   if (R.fallo) o += '<div class="alarma">' + esc(R.fallo) + '</div>';
   o += '<div class="dosb"><button class="btn gran" data-act="nueva">' + ico('<path d="M12 5v14M5 12h14"/>') + 'Nueva carrera</button><button class="btn gran grab" data-act="graba"><i aria-hidden="true"></i>Grabar</button></div>' + vidPorMedir();
   if (window.AC_PRUEBA) o += '<div class="card avi"><h2>Versión de prueba</h2><p>Solo la ves tú.</p><p><b>Para grabar, ábrela en Safari o en Chrome:</b> dentro de la app de Claude no se puede usar la cámara. La primera vez pide permiso y se recarga; entonces, toca «Grabar» otra vez.</p><p>Compartir e instalar llegan cuando la app tenga su dirección. Para borrar o confirmar algo, toca dos veces.</p></div>';
-  if (!R.meta.visto) o += '<div class="card bien"><h2>Así funciona</h2><ol class="pasos"><li><b>Graba o elige un vídeo</b>, di quién corre, marca la salida y toca cada nombre al pasar por cada punto. También puedes escribir los tiempos.</li><li><b>Crea el informe en PDF</b> con todos los atletas y envíalo.</li><li><b>Todo se queda en este aparato.</b> Los vídeos y los nombres no se suben a ningún sitio.</li></ol>' + (T.some(v => v.X.ej) ? '<p>Abajo tienes ' + (T.filter(v => v.X.ej).length > 1 ? 'dos carreras' : 'una carrera') + ' de ejemplo, con datos inventados, para ver cómo queda un informe.</p>' : '') + '<button class="btn sec" data-act="visto">Entendido</button></div>';
+  if (!R.meta.visto) o += '<div class="card bien"><h2>Así funciona</h2><ol class="pasos"><li><b>Graba o elige un vídeo</b>, di quién corre, marca la salida y toca cada nombre al pasar por cada punto. También puedes escribir los tiempos.</li><li><b>Crea el informe en PDF</b> con todos los atletas y envíalo.</li><li><b>Todo se queda en este aparato.</b> Los vídeos y los nombres no se suben a ningún sitio.</li></ol>' + (T.some(v => v.X.ej) ? '<p>Abajo, en «Ver más», tienes carreras de ejemplo con datos inventados, para ver cómo queda un informe.</p>' : '') + '<button class="btn sec" data-act="visto">Entendido</button></div>';
   else o += avisoInst() + avisoCopia();
   if (m > 5 || q) o += '<input class="inp" type="search" id="busca" value="' + esc(R.busca || '') + '" placeholder="Buscar por prueba, competición o nombre" aria-label="Buscar carreras" autocomplete="off">';
   o += '<div id="lista">' + listaC(L, q) + '</div>';
   return o + '</main>';
 }
+// Las carreras de ejemplo no salen de entrada: van al final, al tocar «Ver más». Al buscar, salen si coinciden.
 function listaC(L, q) {
-  if (!L.length) return '<div class="card"><p class="mut">' + (q ? 'Ninguna carrera con eso.' : 'Aún no hay carreras. Empieza con «Nueva carrera».') + '</p></div>';
-  const N = R.masC || 20; return '<div class="card lis">' + L.slice(0, N).map(tarjeta).join('') + '</div>' + (L.length > N ? '<button class="ts-lnk" data-act="masC">Ver más (' + (L.length - N) + ') ›</button>' : '') + (L.some(v => v.X.ej) && R.meta.visto ? '<button class="lnk" data-act="ejFuera">Quitar los ejemplos</button>' : '');
+  const lis = X => X.length ? '<div class="card lis">' + X.map(tarjeta).join('') + '</div>' : '', mas = t => '<button class="ts-lnk" data-act="masC">' + t + ' ›</button>';
+  if (q) return L.length ? lis(L.slice(0, R.masC || 20)) + (L.length > (R.masC || 20) ? mas('Ver más (' + (L.length - (R.masC || 20)) + ')') : '') : '<div class="card"><p class="mut">Ninguna carrera con eso.</p></div>';
+  const P = L.filter(v => !v.X.ej), E = L.filter(v => v.X.ej), N = R.masC || 20, o = P.length ? lis(P.slice(0, N)) : '<div class="card"><p class="mut">Aún no hay carreras. Empieza con «Nueva carrera».</p></div>';
+  if (P.length > N) return o + mas('Ver más (' + (P.length - N) + ')');
+  if (!R.verEj) return o + mas(P.length ? 'Ver más' : 'Ver más: carreras de ejemplo');
+  return o + lis(E) + (E.length ? '<button class="lnk" data-act="ejFuera">Quitar los ejemplos</button>' : '<button class="lnk" data-act="ejTrae">Recuperar los ejemplos</button>');
 }
 function vNueva() {
   const op = (act, ic, t, s) => '<button class="opc" data-act="' + act + '"><span class="oi">' + ico(IC[ic]) + '</span><span><b>' + t + '</b><small>' + s + '</small></span></button>';
@@ -163,8 +168,9 @@ async function accion(a, g) {
   if (a === 'masT' || /^tec[A-Z]/.test(a)) return tecAcc(a, g);
   if (a === 'atras') { if (R.vista === 'tecv') { if (R.oye) R.oye.pause(); if (R.deAt && atl(R.deAt)) return ira('ftests', { sel: R.deAt, deAt: '' }); const A = tecDe(R.tid); if (A && A.se) return ira('tecs', { sid: A.se.id, deAt: '' }); return ira('tec', { deAt: '' }); } if (R.vista === 'tecs') return ira('tec'); if (R.vista === 'nueva') return ira('tests'); if (R.vista === 'ftests') return ira('ats'); if (R.deAt && atl(R.deAt)) { const s = R.deAt; return ira('ftests', { sel: s, deAt: '', gid: '' }); } return ira('tests', { gid: '' }); }
   if (a === 'verCar') return ira('tests', { gid: g, deAt: R.vista === 'ftests' ? R.sel : '' }); if (a === 'verAt') return ira('ftests', { sel: g }); if (a === 'verT') { R.verT = g; return pintar(); } if (a === 'verA') { R.verA = g; return pintar(); }
-  if (a === 'masC') { R.masC = (R.masC || 20) + 40; return pintar(); } if (a === 'masA') { R.masA = (R.masA || 40) + 80; return pintar(); }
+  if (a === 'masC') { if (mias().length > (R.masC || 20)) R.masC = (R.masC || 20) + 40; else R.verEj = 1; return pintar(); } if (a === 'masA') { R.masA = (R.masA || 40) + 80; return pintar(); }
   if (a === 'ejFuera') { await carPon(L => L.filter(c => !c.ej)); aviso('Ejemplos quitados'); return pintar(); }
+  if (a === 'ejTrae') { await carPon(L => L.filter(c => !c.ej).concat(EJEMPLOS())); pintar(); return aviso('Ejemplos recuperados'); }
   if (a === 'pasV') return PAP.abre(R.gid); if (a === 'pasEx') { const p = PMJ.repasa(); pintar(); const x = await p; aviso(!x ? 'Aún no hay carreras revisadas' : x.cam ? 'Listo: el contador se ha ajustado y acierta más' : 'Listo: el ajuste de ahora sigue siendo el mejor'); return pintar(); } if (a === 'pasFu') { if (await saca(new Blob([await PMJ.fuera()], { type: 'text/plain' }), 'Datos para mejorar el contador de pasos.txt')) aviso('Archivo creado'); return; }
   if (a === 'cmVer') { const v = carV(g); if (v) conVideo(v); return; }
   if (a === 'infUno') { R.sel = g; return infAbre(g, R.gid); }
@@ -186,7 +192,7 @@ async function accion(a, g) {
 }
 // del archivo de copia: la firma y las opciones, solo con la forma que toca
 function sanaInf(x) { const o = {}; [['firma', 60], ['sub', 80], ['con', 80]].forEach(([k, n]) => { o[k] = txS(x[k], n); }); if (['com', 'cor', 'sin'].includes(x.nom)) o.nom = x.nom; const l = x.logo; if (l && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(l.d || '') && l.d.length < 2e6 && l.w > 0 && l.h > 0) o.logo = { d: l.d, w: +l.w, h: +l.h }; return o; }
-const MIAS = new Set(['nbCar', 'nbCarX', 'nbMisma', 'nbOtra', 'nbCon', 'nbTrae', 'nbFuera', 'nbManda', 'nbQuita', 'nbLote', 'quPdf', 'quVoz', 'quX', 'quMic', 'quMas', 'quQ', 'quNo', 'quCar', 'quRq', 'quRv', 'quRe', 'quMano', 'quVid', 'tecNuevo', 'tecSer', 'tecSerN', 'tecSerE', 'tecSerV', 'tecSerX', 'tecAuT', 'tecAuI', 'tecAuOk', 'tecGraba', 'tecDeV', 'tecVer', 'masT', 'tecAbre', 'tecInf', 'tecVid', 'tecSaca', 'tecVidX', 'tecSinV', 'tecBorra', 'tecOye', 'tecKE', 'tecKL', 'tecKF', 'tecKZ', 'tecKU', 'tecCE', 'tecCI', 'tecCM', 'pasV', 'pasEx', 'pasFu', 'graba', 'vMide', 'vSaca', 'vBorra', 'vMas', 'tab', 'nueva', 'conVideo', 'visto', 'atras', 'verCar', 'verAt', 'verT', 'verA', 'masC', 'masA', 'ejFuera', 'cmVer', 'infUno', 'p_sx', 'p_nivel', 'p_cat', 'p_cub', 'mio', 'compa', 'compaN', 'compaOk', 'borraC', 'atNom', 'atJun', 'abreArch', 'copia', 'copiaNo', 'sinInst', 'instala', 'traeX', 'traeOk', 'logoX', 'todoX']);
+const MIAS = new Set(['nbCar', 'nbCarX', 'nbMisma', 'nbOtra', 'nbCon', 'nbTrae', 'nbFuera', 'nbManda', 'nbQuita', 'nbLote', 'quPdf', 'quVoz', 'quX', 'quMic', 'quMas', 'quQ', 'quNo', 'quCar', 'quRq', 'quRv', 'quRe', 'quMano', 'quVid', 'tecNuevo', 'tecSer', 'tecSerN', 'tecSerE', 'tecSerV', 'tecSerX', 'tecAuT', 'tecAuI', 'tecAuOk', 'tecGraba', 'tecDeV', 'tecVer', 'masT', 'tecAbre', 'tecInf', 'tecVid', 'tecSaca', 'tecVidX', 'tecSinV', 'tecBorra', 'tecOye', 'tecKE', 'tecKL', 'tecKF', 'tecKZ', 'tecKU', 'tecCE', 'tecCI', 'tecCM', 'pasV', 'pasEx', 'pasFu', 'graba', 'vMide', 'vSaca', 'vBorra', 'vMas', 'tab', 'nueva', 'conVideo', 'visto', 'atras', 'verCar', 'verAt', 'verT', 'verA', 'masC', 'masA', 'ejFuera', 'ejTrae', 'cmVer', 'infUno', 'p_sx', 'p_nivel', 'p_cat', 'p_cub', 'mio', 'compa', 'compaN', 'compaOk', 'borraC', 'atNom', 'atJun', 'abreArch', 'copia', 'copiaNo', 'sinInst', 'instala', 'traeX', 'traeOk', 'logoX', 'todoX']);
 document.addEventListener('click', async e => {
   const t = e.target.closest && e.target.closest('[data-act]'); if (!t || t.disabled) return; const a = t.dataset.act, g = t.dataset.arg || '';
   try {
