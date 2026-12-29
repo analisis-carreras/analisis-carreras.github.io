@@ -67,7 +67,7 @@ const NB = (() => {
     const X = fichaDe(c, f); if (X.no) return { no: X.no }; const iid = h('m|' + c.id + '|' + id), r = await pide(C.u, { a: 'tc.marca', t: C.t, id, iid, it: X.it, mk: X.mk, modo, con }, 60000); return r.ya ? { ya: r.ya } : { iid: r.id, junta: r.junta ? 1 : 0, mk: r.mk || '' };
   }
   async function laCarrera(c) {
-    const o = { filas: c.filas.map(f => { const g = quien(f.n), z = Object.assign({}, f); delete z.pa; if (g) z.at = g; return z; }) }; ['id', 'tipo', 'prueba', 'tramo', 'dia', 'an', 'sx', 'P', 'compe', 'ronda', 'lugar', 'viento', 'hora', 'vid', 'med', 'obs', 'nivel', 'cat', 'cub'].forEach(k => { if (c[k] != null) o[k] = c[k]; }); return pide(C.u, { a: 'tc.carrera', t: C.t, c: o }, 60000);
+    const o = { filas: c.filas.map(f => { const g = quien(f.n), z = Object.assign({}, f); delete z.pa; delete z.club; if (g) z.at = g; return z; }) }; ['id', 'tipo', 'prueba', 'tramo', 'dia', 'an', 'sx', 'P', 'compe', 'ronda', 'lugar', 'viento', 'hora', 'vid', 'med', 'obs', 'nivel', 'cat', 'cub'].forEach(k => { if (c[k] != null) o[k] = c[k]; }); return pide(C.u, { a: 'tc.carrera', t: C.t, c: o }, 60000);
   }
   async function mandaC(c, solo, modo, con) {   // solo: una persona que estaba en duda
     const G = c.filas.map(f => [f, quien(f.n)]).filter(q => q[1] && (!solo || q[1] === solo)), A = Object.assign({}, (enC(c) || {}).A); let n = 0, mal_ = '';

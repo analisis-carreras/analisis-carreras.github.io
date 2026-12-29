@@ -25,7 +25,7 @@ const carCarga = () => {};
 // al corregir una carrera a mano: si los pasos de alguien siguen igual, se quedan sus apoyos; si han cambiado los tiempos de paso, se vuelven a repartir; si se han tocado los pasos, manda lo escrito
 function pasQueda(v, c) {
   if (!v || !c || !c.filas) return; const N = x => { const q = parseFloat(String(x == null ? '' : x).replace(',', '.')); return q > 0 ? q : null; }, ti = (f, C) => C.P.map((m, i) => (f.t || [])[i] || (i === C.P.length - 1 && f.of) || null), S = (p, C) => JSON.stringify(C.P.map((m, i) => [m, N((p || [])[i])]).filter(q => q[1]));
-  c.filas.forEach(f => { const o = (v.filas || []).find(q => q.id === f.id); if (f.pa || !o || !o.pa || S(o.p, v) !== S(f.p, c)) return; f.pa = o.pa; const T = ti(f, c); if (JSON.stringify([v.P, ti(o, v)]) !== JSON.stringify([c.P, T])) f.p = PM.parciales(o.pa.A.map(t => ({ t: t / 1000 })), T, .25).par.map(x => x == null ? '' : String(x).replace('.', ',')); });
+  c.filas.forEach(f => { const o = (v.filas || []).find(q => q.id === f.id); if (o && o.club && !f.club) f.club = o.club; if (f.pa || !o || !o.pa || S(o.p, v) !== S(f.p, c)) return; f.pa = o.pa; const T = ti(f, c); if (JSON.stringify([v.P, ti(o, v)]) !== JSON.stringify([c.P, T])) f.p = PM.parciales(o.pa.A.map(t => ({ t: t / 1000 })), T, .25).par.map(x => x == null ? '' : String(x).replace('.', ',')); });
 }
 // con los apoyos contados y solo la marca final no hay pasos por parcial: el total, la longitud y la frecuencia medias
 function pasTot(f, m) {

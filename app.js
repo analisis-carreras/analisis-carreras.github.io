@@ -1,5 +1,5 @@
 // Análisis de Carreras y Técnica · las pantallas propias. Los informes, la base y el formulario vienen de pantallas.js.
-const VERSION = '1.13.1';
+const VERSION = '1.14.0';
 (function () { const st = document.createElement('style'); st.textContent = TS.CSS; document.head.appendChild(st); })();
 const pv = () => true, vTests = () => vHogar();
 const NIV = [['', 'Sin poner'], ['control', 'Control'], ['auto', 'Autonómico'], ['nac', 'Nacional'], ['inter', 'Internacional']], CAT = [['', 'Sin poner'], ['abs', 'Absoluta'], ['s23', 'Sub-23'], ['s20', 'Sub-20'], ['s18', 'Sub-18'], ['s16', 'Sub-16 o menos'], ['mas', 'Máster']], PIS = [['0', 'Sin poner'], ['1', 'Cubierta'], ['2', 'Aire libre']];
@@ -36,7 +36,7 @@ function listaC(L, q) {
 }
 function vNueva() {
   const op = (act, ic, t, s) => '<button class="opc" data-act="' + act + '"><span class="oi">' + ico(IC[ic]) + '</span><span><b>' + t + '</b><small>' + s + '</small></span></button>';
-  return cab('Carreras', 'Nueva carrera', 'atras') + '<div class="opcs">' + op('graba', 'cam', 'Grabar ahora', 'La cámara se abre ya. Qué se corre y quién, después') + op('conVideo', 'gal', 'Con vídeos de la galería', 'Uno o varios. A cámara lenta miden mejor') + op('quPdf', 'arc', 'Desde un PDF', 'La lista de salida o los resultados: nombres, calles y marcas') + op('quVoz', 'ats', 'Dictar quién corre', 'Para entrenar: di los nombres y las calles') + op('carNueva', 'lap', 'Escribir los tiempos', 'A mano, o pegando la tabla de Excel') + op('carImp', 'tab', 'Traer muchas de un CSV', 'Una temporada entera, con una fila por atleta') + op('abreArch', 'arc', 'Abrir una que te han pasado', 'El archivo que comparte otro entrenador') + '</div>' + vidTodos()
+  return cab('Carreras', 'Nueva carrera', 'atras') + '<div class="opcs">' + op('graba', 'cam', 'Grabar ahora', 'La cámara se abre ya. Qué se corre y quién, después') + op('conVideo', 'gal', 'Con vídeos de la galería', 'Uno o varios. A cámara lenta miden mejor') + op('quPdf', 'arc', 'Desde una captura o un PDF', 'Los resultados o la lista de salida: nombres, calles y marcas. Después, con su vídeo') + op('quVoz', 'ats', 'Dictar quién corre', 'Para entrenar: di los nombres y las calles') + op('carNueva', 'lap', 'Escribir los tiempos', 'A mano, o pegando la tabla de Excel') + op('carImp', 'tab', 'Traer muchas de un CSV', 'Una temporada entera, con una fila por atleta') + op('abreArch', 'arc', 'Abrir una que te han pasado', 'El archivo que comparte otro entrenador') + '</div>' + vidTodos()
     + '<details class="card infd"><summary><b>Cómo grabar para que salga bien</b></summary>' + AYU.graba + '</details></main>';
 }
 const carNiv = L => { const q = infQ(); return q.nivel ? L.filter(c => c.nivel === q.nivel) : L; };
@@ -72,21 +72,21 @@ async function guardaG(D, av) {   // lo que sale de la cámara o de la tabla esc
   try {
     await carPon(L => {
       const v = L.find(x => x.id === D.gid) || { id: D.gid, filas: [] }, F = v.filas.map(q => Object.assign({}, q, v.P && v.P.join() !== P.join() ? { t: P.map(m => { const j = v.P.indexOf(m); return j < 0 ? null : (q.t || [])[j]; }), p: null } : {}));
-      D.filas.forEach(f => { const q = F.find(y => y.id === f.id); if (q) Object.assign(q, { t: f.t, of: f.of || null }); else F.push(Object.assign({ id: f.id, n: nm(f), t: f.t, of: f.of || null }, (R.calles || {})[f.id] ? { calle: R.calles[f.id] } : {})); });
-      return L.filter(x => x.id !== D.gid).concat([Object.assign({}, v, { tipo: D.tipo, prueba: D.dest === 'compe' ? D.prueba : '', tramo: +D.tramo || 0, dia: D.dia }, Object.fromEntries(['compe', 'lugar', 'ronda', 'viento', 'hora'].map(k => [k, String((D.c || {})[k] || '').trim()])), { P, filas: F, med: D.filas.some(f => f.cam) ? CM.notaCam({ fps: D.fps, err: D.err, sal: D.sal }) : v.med || 'Cronómetro', tm: Date.now() })]);
+      D.filas.forEach(f => { const q = F.find(y => y.id === f.id); if (q) Object.assign(q, { t: f.t, of: f.of || null }); else F.push(Object.assign({ id: f.id, n: nm(f), t: f.t, of: f.of || null }, (R.datF || {})[f.id])); });
+      return L.filter(x => x.id !== D.gid).concat([Object.assign({}, !v.tipo && R.carX || {}, v, { tipo: D.tipo, prueba: D.dest === 'compe' ? D.prueba : '', tramo: +D.tramo || 0, dia: D.dia }, Object.fromEntries(['compe', 'lugar', 'ronda', 'viento', 'hora'].map(k => [k, String((D.c || {})[k] || '').trim()])), { P, filas: F, med: D.filas.some(f => f.cam) ? CM.notaCam({ fps: D.fps, err: D.err, sal: D.sal }) : v.med || 'Cronómetro', tm: Date.now() })]);
     });
     D.filas.forEach(f => av(f.id, 'ok')); R.gid = D.gid; R.vista = 'tests'; R.compa = 0;
   } catch (e) { D.filas.forEach(f => av(f.id, 'mal', 'no se ha podido guardar: prueba otra vez')); }
   pintar();
 }
 const TXG = { tit: 'Nueva carrera', sub: 'Qué se corre y quién', nombre: 'Añadir atletas', pie: 'Varios de golpe, separados por comas.', pasos: 'Un tiempo por valla y la meta. Los pasos y los toques se añaden después.', hecho: 'Al cerrar la ves entera, y desde ahí sacas el informe en PDF.' };
-function conVideo(v, videos, quien) {   // quien: los que corren, ya elegidos y por orden de calle
+function conVideo(v, videos, quien, X) {   // quien: los que corren, ya elegidos y por orden de calle. X: lo que ya se sabe de la carrera (prueba, dia, c, y los tiempos finales en of)
   let A; if (v) A = v.filas.map(f => ({ id: f.id, n: f.n, ext: 1 })); else {
     const L = R.L.filter(a => a.mio), Q = (L.length ? L : R.L).slice(0, 40), c = {}; Q.forEach(a => { const k = corto(a.nombre); c[k] = (c[k] || 0) + 1; });
     A = Q.map(a => { const k = corto(a.nombre), s = a.nombre.trim().split(/\s+/); return { id: a.id, n: c[k] > 1 && s[1] ? k + ' ' + s[1][0] + '.' : k, ext: 1 }; });
   }
-  if (quien) A = quien.concat(A.filter(a => !quien.some(q => q.id === a.id))); else R.calles = null;
-  CM.abrirGrupo({ hoy: R.hoy, sel: quien ? quien.map(q => q.id) : [], atletas: A, fuera: true, series: false, guardar: guardaG, ver: v || null, tx: TXG, videos: videos || null, busca: vidBusca });
+  if (quien) A = quien.concat(A.filter(a => !quien.some(q => q.id === a.id))); else R.datF = R.carX = null;
+  CM.abrirGrupo(Object.assign({ hoy: R.hoy, sel: quien ? quien.map(q => q.id) : [], atletas: A, fuera: true, series: false, guardar: guardaG, ver: v || null, tx: TXG, videos: videos || null, busca: vidBusca }, X && { of: X.of, prueba: X.prueba, c: X.c }, X && X.dia ? { dia: X.dia } : {}));
 }
 
 // ---------- atletas ----------
@@ -186,7 +186,7 @@ async function accion(a, g) {
 }
 // del archivo de copia: la firma y las opciones, solo con la forma que toca
 function sanaInf(x) { const o = {}; [['firma', 60], ['sub', 80], ['con', 80]].forEach(([k, n]) => { o[k] = txS(x[k], n); }); if (['com', 'cor', 'sin'].includes(x.nom)) o.nom = x.nom; const l = x.logo; if (l && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(l.d || '') && l.d.length < 2e6 && l.w > 0 && l.h > 0) o.logo = { d: l.d, w: +l.w, h: +l.h }; return o; }
-const MIAS = new Set(['nbCar', 'nbCarX', 'nbMisma', 'nbOtra', 'nbCon', 'nbTrae', 'nbFuera', 'nbManda', 'nbQuita', 'nbLote', 'quPdf', 'quVoz', 'quX', 'quMic', 'quMas', 'quQ', 'quNo', 'quCar', 'quMano', 'quVid', 'tecNuevo', 'tecSer', 'tecSerN', 'tecSerE', 'tecSerV', 'tecSerX', 'tecAuT', 'tecAuI', 'tecAuOk', 'tecGraba', 'tecDeV', 'tecVer', 'masT', 'tecAbre', 'tecInf', 'tecVid', 'tecSaca', 'tecVidX', 'tecSinV', 'tecBorra', 'tecOye', 'tecKE', 'tecKL', 'tecKF', 'tecKZ', 'tecKU', 'tecCE', 'tecCI', 'tecCM', 'pasV', 'pasEx', 'pasFu', 'graba', 'vMide', 'vSaca', 'vBorra', 'vMas', 'tab', 'nueva', 'conVideo', 'visto', 'atras', 'verCar', 'verAt', 'verT', 'verA', 'masC', 'masA', 'ejFuera', 'cmVer', 'infUno', 'p_sx', 'p_nivel', 'p_cat', 'p_cub', 'mio', 'compa', 'compaN', 'compaOk', 'borraC', 'atNom', 'atJun', 'abreArch', 'copia', 'copiaNo', 'sinInst', 'instala', 'traeX', 'traeOk', 'logoX', 'todoX']);
+const MIAS = new Set(['nbCar', 'nbCarX', 'nbMisma', 'nbOtra', 'nbCon', 'nbTrae', 'nbFuera', 'nbManda', 'nbQuita', 'nbLote', 'quPdf', 'quVoz', 'quX', 'quMic', 'quMas', 'quQ', 'quNo', 'quCar', 'quRq', 'quRv', 'quRe', 'quMano', 'quVid', 'tecNuevo', 'tecSer', 'tecSerN', 'tecSerE', 'tecSerV', 'tecSerX', 'tecAuT', 'tecAuI', 'tecAuOk', 'tecGraba', 'tecDeV', 'tecVer', 'masT', 'tecAbre', 'tecInf', 'tecVid', 'tecSaca', 'tecVidX', 'tecSinV', 'tecBorra', 'tecOye', 'tecKE', 'tecKL', 'tecKF', 'tecKZ', 'tecKU', 'tecCE', 'tecCI', 'tecCM', 'pasV', 'pasEx', 'pasFu', 'graba', 'vMide', 'vSaca', 'vBorra', 'vMas', 'tab', 'nueva', 'conVideo', 'visto', 'atras', 'verCar', 'verAt', 'verT', 'verA', 'masC', 'masA', 'ejFuera', 'cmVer', 'infUno', 'p_sx', 'p_nivel', 'p_cat', 'p_cub', 'mio', 'compa', 'compaN', 'compaOk', 'borraC', 'atNom', 'atJun', 'abreArch', 'copia', 'copiaNo', 'sinInst', 'instala', 'traeX', 'traeOk', 'logoX', 'todoX']);
 document.addEventListener('click', async e => {
   const t = e.target.closest && e.target.closest('[data-act]'); if (!t || t.disabled) return; const a = t.dataset.act, g = t.dataset.arg || '';
   try {
