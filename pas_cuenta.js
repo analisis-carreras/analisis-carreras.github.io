@@ -97,8 +97,8 @@ const PC = (() => {
         const B = await PS.mira(S, null, W, H, Q.map(([, e, r]) => [e[0], e[1] + e[2] * .03, e[2] * 1.25, r])), R = []; B.forEach((b, z) => { const e = Q[z][1], d = Math.hypot(b.x - e[0], b.y - e[1]), l = Math.abs(Math.log(b.h / e[2])); if (b.v > .3 && l < .4 && (d > .1 * e[2] || l > .15) && d < .35 * e[2]) R.push(z); });
         if (R.length) { const M = await PS.mira(S, null, W, H, R.map(z => [B[z].x, B[z].y + B[z].h * .03, B[z].h * 1.25, Q[z][2]])); M.forEach((b, q) => { if (b.v >= B[R[q]].v - .03) B[R[q]] = b; }); } return B;
       }
-      const M = {}; for (const id in O) { O[id].sort((a, b) => a.i - b.i); M[id] = O[id].map(c => {
-        const h = c.e[2]; let tapa = 0, x = 0; for (const z in O) if (z !== id) { const r = O[z].find(b => b.i === c.i); if (!r) continue; if (Math.abs(r.b.x - c.b.x) < .25 * h && Math.abs(r.b.y - c.b.y) < .45 * h && r.b.v > c.b.v) tapa = 1; if (Math.abs(r.e[0] - c.e[0]) < .35 * h && Math.abs(r.e[1] - c.e[1]) < .5 * h) x = 1; }
+      const M = {}, ID = {}; for (const id in O) { ID[id] = new Map(); O[id].forEach(b => { if (!ID[id].has(b.i)) ID[id].set(b.i, b); }); } for (const id in O) { O[id].sort((a, b) => a.i - b.i); M[id] = O[id].map(c => {
+        const h = c.e[2]; let tapa = 0, x = 0; for (const z in O) if (z !== id) { const r = ID[z].get(c.i); if (!r) continue; if (Math.abs(r.b.x - c.b.x) < .25 * h && Math.abs(r.b.y - c.b.y) < .45 * h && r.b.v > c.b.v) tapa = 1; if (Math.abs(r.e[0] - c.e[0]) < .35 * h && Math.abs(r.e[1] - c.e[1]) < .5 * h) x = 1; }
         return { t: c.t, i: c.i, x, s: PM.ondas(c.b.q, h).map(v => Math.round(v * 1e3) / 1e3), w: Math.round(Math.max(.05, c.b.pi) * (tapa ? .4 : 1) * 1e3) / 1e3, d: (SI[id] || {})[c.i] || null, e: c.e.map(v => Math.round(v * 10) / 10) }; }); }
       return M;
     };
@@ -124,15 +124,27 @@ const PC = (() => {
       const iv = vuelta([a, b, u, m, n, v]), es = [[0, 0], [NB, 0], [0, NB], [NB, NB]].map(z => pon(iv, z[0], z[1])), x0 = Math.max(0, Math.floor(Math.min(...es.map(z => z[0]))) - 2), y0 = Math.max(0, Math.floor(Math.min(...es.map(z => z[1]))) - 2), x1 = Math.min(lc.width, Math.ceil(Math.max(...es.map(z => z[0]))) + 2), y1 = Math.min(lc.height, Math.ceil(Math.max(...es.map(z => z[1]))) + 2); if (x1 - x0 < 2 || y1 - y0 < 2) return;
       xa.setTransform(1, 0, 0, 1, 0, 0); xa.save(); xa.beginPath(); xa.rect(X, Y, NB, NB); xa.clip(); xa.setTransform(a, m, b, n, X + u, Y + v); xa.drawImage(lc, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); xa.restore(); Z.push([id, i, c, X, Y]);
     })); if (!Z.length) return; const D = xa.getImageData(0, 0, la.width, NB * ids.length).data, w = la.width;
-    for (const [id, i, c, X, Y] of Z) { const u = new Float32Array(NB * NB * 3); for (let y = 0, o = 0; y < NB; y++) for (let x = 0; x < NB; x++, o++) { const k = ((Y + y) * w + X + x) * 4; u[o] = D[k]; u[o + NB * NB] = D[k + 1]; u[o + 2 * NB * NB] = D[k + 2]; } const cl = id + ':' + i; let R = guar.get(cl); if (!R) guar.set(cl, R = { id, i, T: [] }); R.T[c] = borra(u); }
+    for (const [id, i, c, X, Y] of Z) { const u = new Float32Array(NB * NB * 3); for (let y = 0, o = 0; y < NB; y++) for (let x = 0, k = ((Y + y) * w + X) * 4; x < NB; x++, o++, k += 4) { u[o] = D[k]; u[o + NN] = D[k + 1]; u[o + 2 * NN] = D[k + 2]; } const cl = id + ':' + i; let R = guar.get(cl); if (!R) guar.set(cl, R = { id, i, T: [] }); R.T[c] = borra(u); }
     // las que ya tienen todos sus momentos (el último es la foto i + el mayor salto)
     for (const [cl, R] of guar) if (R.i + DE[2] <= j) { guar.delete(cl); const s = acaba(R.T); if (s) (SI[R.id] = SI[R.id] || {})[R.i] = s; }
   }
-  const bor = (x, m) => x < 0 ? 0 : x > m ? m : x;
-  function borra(u) { const n = u.length / NB / NB, r = new Float32Array(u.length), t = new Float32Array(NB * NB); for (let k = 0; k < n; k++) { const o = k * NB * NB; for (let y = 0; y < NB; y++) for (let x = 0; x < NB; x++) t[y * NB + x] = (u[o + y * NB + bor(x - 1, NB - 1)] + 2 * u[o + y * NB + x] + u[o + y * NB + bor(x + 1, NB - 1)]) / 4; for (let y = 0; y < NB; y++) for (let x = 0; x < NB; x++) r[o + y * NB + x] = (t[bor(y - 1, NB - 1) * NB + x] + 2 * t[y * NB + x] + t[bor(y + 1, NB - 1) * NB + x]) / 4; } return r; }
+  const NN = NB * NB, MA = NB - 1, tb = new Float32Array(NN), t0 = new Float32Array(NN), t1 = new Float32Array(NN);   // de trabajo: se usan miles de veces por carrera
+  function borra(u) {   // cada punto con sus vecinos (1-2-1 a lo ancho y a lo alto)
+    const n = u.length / NN, r = new Float32Array(u.length), t = tb; for (let k = 0; k < n; k++) {
+      const o = k * NN; for (let y = 0, i = 0; y < NB; y++) { const f = o + y * NB; t[i++] = (u[f] + 2 * u[f] + u[f + 1]) / 4; for (let x = 1; x < MA; x++, i++) t[i] = (u[f + x - 1] + 2 * u[f + x] + u[f + x + 1]) / 4; t[i++] = (u[f + MA - 1] + 2 * u[f + MA] + u[f + MA]) / 4; }
+      for (let y = 0, i = 0; y < NB; y++) { const a = y ? -NB : 0, b = y < MA ? NB : 0; for (let x = 0; x < NB; x++, i++) r[o + i] = (t[i + a] + 2 * t[i] + t[i + b]) / 4; }
+    } return r;
+  }
+  // cuánto se sale A de lo que había en b en ese punto y sus ocho vecinos, sumando los tres colores
+  function sale(A, b) {
+    const r = new Float32Array(NN); for (let k = 0; k < 3; k++) {
+      const o = k * NN; for (let y = 0, i = 0; y < NB; y++) for (let x = 0; x < NB; x++, i++) { const v = b[o + i], u = x ? b[o + i - 1] : v, w = x < MA ? b[o + i + 1] : v; let m = v < u ? v : u, z = v > u ? v : u; if (w < m) m = w; if (w > z) z = w; t0[i] = m; t1[i] = z; }
+      for (let y = 0, i = 0; y < NB; y++) { const p = y ? -NB : 0, q = y < MA ? NB : 0; for (let x = 0; x < NB; x++, i++) { let m = t0[i], z = t1[i], v = t0[i + p]; if (v < m) m = v; v = t0[i + q]; if (v < m) m = v; v = t1[i + p]; if (v > z) z = v; v = t1[i + q]; if (v > z) z = v; const a = A[o + i], d = a - z, e = m - a; if (d > 0) r[i] += d; else if (e > 0) r[i] += e; } }
+    } return r;
+  }
   function acaba(T) {
-    const A = T[0], nn = NB * NB; if (!A) return null; const lado = [[1, 2, 3], [4, 5, 6]].map(L => {
-      const Q = L.map(c => T[c]).filter(Boolean).map(b => { const r = new Float32Array(nn); for (let k = 0; k < 3; k++) for (let y = 0; y < NB; y++) for (let x = 0; x < NB; x++) { let mn = 1e9, mx = -1e9; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const z = b[k * nn + bor(y + v, NB - 1) * NB + bor(x + u, NB - 1)]; if (z < mn) mn = z; if (z > mx) mx = z; } const a = A[k * nn + y * NB + x]; r[y * NB + x] += Math.max(0, a - mx, mn - a); } return r; }); if (!Q.length) return null;
+    const A = T[0], nn = NN; if (!A) return null; const lado = [[1, 2, 3], [4, 5, 6]].map(L => {
+      const Q = L.map(c => T[c]).filter(Boolean).map(b => sale(A, b)); if (!Q.length) return null;
       const r = new Float32Array(nn); for (let i = 0; i < nn; i++) { if (Q.length > 2) { const a = Q[0][i], b = Q[1][i], c = Q[2][i]; r[i] = Math.max(Math.min(a, b), Math.min(Math.max(a, b), c)); } else r[i] = Math.min(...Q.map(q => q[i])); } return r; }).filter(Boolean); if (!lado.length) return null;
     let E = lado[0]; if (lado[1]) { E = new Float32Array(nn); for (let i = 0; i < nn; i++) E[i] = Math.min(lado[0][i], lado[1][i]); } E = borra(E); const O = new Array(144).fill(0); for (let y = 0; y < NB; y++) for (let x = 0; x < NB; x++) O[(y >> 2) * 12 + (x >> 2)] += E[y * NB + x] / 16; let s = 0; for (let i = 0; i < 144; i++) { O[i] = Math.sqrt(O[i]); s += O[i] * O[i]; } s = Math.sqrt(s) + 1e-6; return O.map(v => Math.min(255, Math.floor(v / s * 600)));
   }

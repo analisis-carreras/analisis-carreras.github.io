@@ -39,6 +39,14 @@ const AUT = (() => {
   class Para extends Error { }
   const amano = A => !A.aut && ((A.ap || []).length > 0 || KIN.hay(A) || A.mo.length > 0), pend = A => !A.aut && !amano(A);
 
+  // los fotogramas de i0 a i1, por orden y sin buscarlos uno a uno → falso si no se puede así. fn(número, imagen, píxeles de la imagen por cada uno del vídeo)
+  async function seguidas(L, i0, i1, salto, fn) {
+    let V = null; try {
+      V = await PV.abre(L.file); if (V.modo !== 'directo' || V.N !== L.N) return false; for (let i = i0; i <= i1; i++) if (Math.abs(V.pts[i] - V.pts[0] - L.pts[i] + L.pts[0]) > L.R.dt * .4) return false;
+      const Q = []; for (let i = i0; i <= i1; i += salto) Q.push(i); let n = 0; await V.recorre(Q, async (i, f) => { n++; await fn(i, f.im, f.q * V.W / L.w); }); return n === Q.length && V.modo === 'directo';
+    } catch (e) { if (e instanceof Para) throw e; return false; } finally { if (V) V.cierra(); }
+  }
+
   // ---------- un atleta ----------
   // L: el vídeo abierto; al(parte de 0 a 1); sigue(): falso si han dado a parar → {ap, sq, mo, fotos: [{k, t, b}], dir, faltan} o un texto con lo que ha fallado
   async function uno(A, L, al, sigue) {
@@ -55,7 +63,9 @@ const AUT = (() => {
     if (P0.length < 4) return 'No veo bien el cuerpo en esta pasada.'; rehaz(); const V9 = P0.map(q => q[1]).filter(P => dis(hom(P), cad(P)) > alto * .15), bajo = V9.map(P => Math.max(...[27, 28, 29, 30, 31, 32].map(i => P[i][1]))).sort((a, b) => a - b), suelo = bajo[Math.floor(bajo.length * .7)], dir = Math.sign(hx(tz) - hx(ta)) || A.dir || 1; if (alto < 60) return 'El cuerpo se ve muy pequeño: acerca la cámara.';
     // 2 · las pisadas, en todos los fotogramas
     const g = Math.min(1, 210 / alto), y0 = Math.max(0, suelo - alto * .27), y1 = Math.min(H0, suelo + alto * .13), w = Math.round(W * g), h = Math.max(12, Math.round((y1 - y0) * g)), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }), F = [], I = [], salto = Math.max(1, Math.ceil((i1 - i0) / 900));
-    for (let i = i0; i <= i1; i += salto) { const t = await ir(i); if (I.length && L.i <= I[I.length - 1]) continue; x.drawImage(L.v, 0, y0, W, y1 - y0, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, n = w * h, u = new Uint8Array(n * 2); for (let j = 0; j < n; j++) { const r = d[j * 4], v = d[j * 4 + 1], a = d[j * 4 + 2]; u[j] = (r * 3 + v * 6 + a) / 10; u[n + j] = 128 + (r - a) / 2; } F.push(u); I.push(L.i); if (!(I.length % 6)) al(.12 + .5 * (t - A.se.a) / (A.se.b - A.se.a)); }
+    const guarda = (t, i, im, z) => { x.drawImage(im, 0, y0 * z, W * z, (y1 - y0) * z, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, n = w * h, u = new Uint8Array(n * 2); for (let j = 0, k = 0; j < n; j++, k += 4) { const r = d[k], v = d[k + 1], a = d[k + 2]; u[j] = (r * 3 + v * 6 + a) / 10; u[n + j] = 128 + (r - a) / 2; } F.push(u); I.push(i); if (!(I.length % 6)) al(.12 + .5 * (t - A.se.a) / (A.se.b - A.se.a)); };
+    // todas las fotos del trozo, leídas seguidas del archivo: pedírselas de una en una al reproductor tarda varias veces más. Si este navegador no puede, o las horas no cuadran, de una en una
+    if (!await seguidas(L, i0, i1, salto, async (i, im, z) => { await visible(); if (!sigue()) throw new Para(); guarda(L.pts[i], i, im, z); })) { F.length = I.length = 0; for (let i = i0; i <= i1; i += salto) { const t = await ir(i); if (I.length && L.i <= I[I.length - 1]) continue; guarda(t, L.i, L.v, 1); } }
     const T = j => L.pts[I[Math.min(I.length - 1, Math.max(0, j))]], pone = q => ({ u: q.u.map(v => v / g), x: q.x / g, y: q.y / g + y0, i: I[q.a], j: I[Math.min(I.length - 1, q.b)], a: T(q.a), b: T(q.b), n: q.n, bor: q.a < 2 || q.b > I.length - 2 }); let C = pisadas(F, w, h, fps / salto, alto * g).map(pone);
     C = C.filter(q => !q.bor && q.b > q.a && (q.b - q.a) * k < .32 && Math.abs(q.x - hx((q.a + q.b) / 2)) < alto * .42); if (C.length > 2) { const m = mi(C.map(q => q.y)); C = C.filter(q => Math.abs(q.y - m) < alto * .13); }
     for (let j = 1; j < C.length;) { const p = C[j - 1], q = C[j]; if ((q.x - p.x) * dir < alto * .45 || q.a <= p.b) C.splice(p.n < q.n ? j - 1 : j, 1), j = Math.max(1, j - 1); else j++; } if (C.length < 2) return 'No distingo las pisadas. Hace falta el trípode quieto y que se vean los pies.';
