@@ -760,12 +760,12 @@ const colG = i => COLG[i % COLG.length];
 const tramosG = D => [10, 20, 30, 50, 100, 200].filter(x => x < D && D / x <= 20 && (D % x === 0 || D / x > 2));
 function abrirGrupo(o) {
   cierra(true); montaRaiz();
-  const g = { atletas: o.atletas || [], sel: (o.sel || []).slice(), hoy: o.hoy || hoyISO(), dest: 'compe', prueba: '100 m', tipo: 's150', D: 150, tramo: 10, comun: true, dia: o.dia || o.hoy || hoyISO(), c: {}, gid: nuevoGid(), series: o.series !== false, guardar: o.guardar, videos: o.videos || null, busca: o.busca || null, destino: o.destino || null, ver: null, info: {}, est: {}, tx: o.tx || null, of: o.of || null };   // tx: los textos de otra app
+  const g = { atletas: o.atletas || [], sel: (o.sel || []).slice(), hoy: o.hoy || hoyISO(), dest: o.dest || 'compe', prueba: '100 m', tipo: 's150', D: o.D || 150, tramo: 10, comun: true, dia: o.dia || o.hoy || hoyISO(), c: {}, gid: nuevoGid(), series: o.series !== false, guardar: o.guardar, videos: o.videos || null, busca: o.busca || null, destino: o.destino || null, reps: !!o.reps, rep: 0, ver: null, info: {}, est: {}, tx: o.tx || null, of: o.of || null };   // tx: los textos de otra app
   S = { o: { tit: 'Varios atletas' }, g, sel: -1 };
   if (o.ver) { verG(o.ver); return; }
   if (o.of && o.dia) g.diaM = '-';   // el día de los resultados manda sobre el del vídeo
   if (o.c) Object.assign(g.c, o.c); if (o.prueba && TS().PRUEBAS.includes(o.prueba)) { g.prueba = o.prueba; g.tramo = 0; ajustaG(g); }
-  g.fuera = !!o.fuera; g.bor = leeBor(); va('grupo');
+  if (o.dest) ajustaG(g); g.fuera = !!o.fuera; g.bor = leeBor(); va('grupo');
 }
 // lo que se mide, en puntos: el mismo formulario de siempre (deTest), así cae igual en su ficha
 function queG(g) {
@@ -798,7 +798,7 @@ function leeBor() { try { const b = JSON.parse(localStorage.getItem(LSG) || 'nul
 function borraBor() { try { localStorage.removeItem(LSG); } catch (_) { } }
 function guardaBor() {
   const g = S && S.g; if (!g || !S.T || g.ver) return; if (!S.T.some(t => Object.keys(t.m).length || Object.keys(t.man).length)) return;
-  const b = { v: 1, t: Date.now(), g: { dest: g.dest, prueba: g.prueba, tipo: g.tipo, D: g.D, tramo: g.tramo, comun: g.comun, dia: g.dia, c: g.c, gid: g.gid, sel: g.sel, diaM: g.diaM || null, horaV: g.horaV || null, ext: g.atletas.filter(a => a.ext && g.sel.includes(a.id)) }, T: S.T.map(t => ({ id: t.id, m: t.m, man: t.man, of: t.of || null })), sal: S.sal, disp: S.disp, fps: S.fps, k0: S.f ? S.f.k || 1 : S.k0 || 1, f0: S.f ? S.f.fps || S.fps : S.f0 || S.fps, fb: S.fb || null, fc: COLA.length > 1 ? quedan().filter(x => x !== vAct()).map(x => x.n) : [] };
+  const b = { v: 1, t: Date.now(), g: { dest: g.dest, prueba: g.prueba, tipo: g.tipo, D: g.D, tramo: g.tramo, rep: g.rep || 0, comun: g.comun, dia: g.dia, c: g.c, gid: g.gid, sel: g.sel, diaM: g.diaM || null, horaV: g.horaV || null, ext: g.atletas.filter(a => a.ext && g.sel.includes(a.id)) }, T: S.T.map(t => ({ id: t.id, m: t.m, man: t.man, of: t.of || null })), sal: S.sal, disp: S.disp, fps: S.fps, k0: S.f ? S.f.k || 1 : S.k0 || 1, f0: S.f ? S.f.fps || S.fps : S.f0 || S.fps, fb: S.fb || null, fc: COLA.length > 1 ? quedan().filter(x => x !== vAct()).map(x => x.n) : [] };
   try { localStorage.setItem(LSG, JSON.stringify(b)); } catch (_) { }
 }
 function sigueBor() {
@@ -910,6 +910,7 @@ function finG() {
   h += '<p class="cmx-m">' + (w === 'acu' ? (S.mano && !con ? 'Escribe el tiempo de cada uno en cada punto, contando siempre desde la salida: 6,02 · 11,01 · 16,10.' : 'Tiempos desde la salida. Toca cualquiera para corregirlo.') : 'En verde, lo mejor de cada tramo.') + (S.T[0].pts.length > 4 ? ' Desliza la tabla para ver el resto ›' : '') + '</p><p class="cmx-mal" data-r="gmal"' + (mal ? '' : ' hidden') + '>Hay tiempos que no van a más: revisa las filas en rojo.</p>';
   h += '<div data-r="gdif">' + difG() + '</div>' + (R && R.cam ? '<p class="cmx-m">' + esc(notaCam({ fps: R.fps, err: R.err, sal: R.sal })) + '</p>' : '') + (S.f && S.f.aprox ? '<p class="cmx-mal">No he podido leer los fotogramas de este archivo: los tiempos son aproximados.</p>' : '');
   h += '<h3>' + (g.dest === 'compe' ? (g.tx ? 'La carrera' : 'La competición') : 'El día') + '</h3><div class="cmx-ofs"><label class="cmx-la">Fecha<input class="cmx-in" type="date" data-ci="gdia" max="' + esc(g.hoy) + '" value="' + esc(g.dia) + '"></label>' + vdia + (g.dest === 'compe' ? camposG.map(([k, t, p]) => '<label class="cmx-la">' + t + '<input class="cmx-in" data-ci="gc|' + k + '" maxlength="80" placeholder="' + p + '" value="' + esc(g.c[k] || '') + '"></label>').join('') + '<label class="cmx-la">Hora<input class="cmx-in" type="time" data-ci="gc|hora" value="' + esc(g.c.hora || '') + '"></label>' : '') + '</div>';
+  if (g.dest === 'serie' && g.reps && g.info._n > 1) h += '<h3>Qué repetición es</h3><div class="cmx-ops">' + [0].concat(Array.from({ length: g.info._n }, (_, i) => i + 1)).map(r => '<button type="button" data-cm="grep|' + r + '" aria-pressed="' + (r === g.rep) + '">' + (r ? r + '.ª' : 'La primera libre') + '</button>').join('') + '</div>';   // o.reps: se puede decir cuál; destino recibe rep y devuelve en _n cuántas hay
   if (g.dest === 'serie') h += '<div class="cmx-k"><b>Dónde se guarda</b>' + S.T.map(t => '<p class="cmx-m"><b>' + nomG(t) + '</b>: ' + esc(g.info[t.id] || 'mirando su plan…') + '</p>').join('') + '</div>';
   const er = S.T.filter(t => g.est[t.id] && g.est[t.id].st === 'mal'); if (er.length) h += '<div class="cmx-mal">' + er.map(t => nomG(t) + ': ' + esc(g.est[t.id].tx || 'no se ha podido guardar')).join('<br>') + '</div>';
   h += '<div class="cmx-dos">' + bt('copia', 'Copiar', 'cmx-sec') + (S.f && S.f.grabado ? bt('guarda', 'Guardar el vídeo', 'cmx-sec') : S.f && S.f.R ? bt('marca', 'Volver al vídeo', 'cmx-sec') : g.ver ? '' : bt('fuente', 'Sacarlos de un vídeo', 'cmx-sec')) + '</div>';
@@ -926,17 +927,17 @@ function celdaG(i, j, el) {
   const t = S.T[i], s = el.value.trim().replace(/^(\d+)-(\d{1,3})$/, '$1,$2'), a = calcula(t, ctx()).t[j]; if (!s) { if (a != null) t.man[j] = null; } else { const x = TS().tiempo(s); if (!(x > 0) || x > 3600) { dice('No entiendo «' + s + '»: escríbelo como 6,02 o 1:32,50.'); el.value = a == null ? '' : fS(a, S.o.dec); return; } if (a == null || fS(a, S.o.dec) !== fS(x, S.o.dec)) t.man[j] = x; el.value = fS(x, S.o.dec); }
   S.sucio = true; delete S.g.est[t.id]; refrescaG();
 }
-function pideDestino() { const g = S.g, yo = S, cl = g.dia + '|' + g.D + '|' + g.gid; if (g.dest !== 'serie' || !g.destino || g.ped === cl) return; g.ped = cl; g.info = {}; Promise.resolve(g.destino(S.T.map(t => t.id), g.dia, +g.D)).then(r => { if (S === yo && r) { g.info = r; if (S.pant === 'fin') repinta(); } }, () => { if (S === yo) { S.T.forEach(t => { g.info[t.id] = 'no he podido mirar su plan (sin conexión)'; }); if (S.pant === 'fin') repinta(); } }); }
+function pideDestino() { const g = S.g, yo = S, cl = g.dia + '|' + g.D + '|' + g.gid + '|' + g.rep; if (g.dest !== 'serie' || !g.destino || g.ped === cl) return; g.ped = cl; g.info = { _n: g.info._n }; Promise.resolve(g.destino(S.T.map(t => t.id), g.dia, +g.D, g.rep)).then(r => { if (S === yo && r && g.ped === cl) { g.info = r; if (S.pant === 'fin') repinta(); } }, () => { if (S === yo) { S.T.forEach(t => { g.info[t.id] = 'no he podido mirar su plan (sin conexión)'; }); if (S.pant === 'fin') repinta(); } }); }
 async function pasaG() {
   const g = S.g, yo = S, R = resultado(); if (!R || g.ocup) return; if (!/^\d{4}-\d\d-\d\d$/.test(g.dia)) { dice('Pon la fecha'); return; }
   const mal = filasG().find(f => desorden(f.v) >= 0); if (mal) { dice(mal.t.et + ': los tiempos no van a más. Revísalo antes de guardar.', 4200); S.gw = 'acu'; repinta(); return; }
   const Q = R.tandas.filter(x => !(g.est[x.id] && g.est[x.id].st === 'ok')); g.ocup = true; repinta();
-  const datos = { gid: g.gid, dest: g.dest, prueba: g.prueba, tipo: g.dest === 'test' ? g.tipo : 'compe', D: +g.D || S.o.dist, tramo: g.tramo, dia: g.dia, c: Object.assign({}, g.c), ver: g.ver, fps: R.fps, err: R.err, sal: R.sal, filas: Q.map(x => ({ id: x.id, k: S.T.findIndex(t => t.id === x.id), t: x.t, pts: x.pts, of: g.dest === 'compe' ? x.of : null, cam: x.cam, n: (g.atletas.find(a => a.id === x.id) || {}).n || x.et, ext: !!(g.atletas.find(a => a.id === x.id) || {}).ext })) };
+  const datos = { gid: g.gid, dest: g.dest, prueba: g.prueba, tipo: g.dest === 'test' ? g.tipo : 'compe', D: +g.D || S.o.dist, rep: g.rep || 0, tramo: g.tramo, dia: g.dia, c: Object.assign({}, g.c), ver: g.ver, fps: R.fps, err: R.err, sal: R.sal, filas: Q.map(x => ({ id: x.id, k: S.T.findIndex(t => t.id === x.id), t: x.t, pts: x.pts, of: g.dest === 'compe' ? x.of : null, cam: x.cam, n: (g.atletas.find(a => a.id === x.id) || {}).n || x.et, ext: !!(g.atletas.find(a => a.id === x.id) || {}).ext })) };
   try { await g.guardar(datos, (id, st, tx) => { g.est[id] = { st, tx }; if (S === yo && S.pant === 'fin') repinta(); }); } catch (e) { Q.forEach(x => { if (!g.est[x.id] || g.est[x.id].st !== 'ok') g.est[x.id] = { st: 'mal', tx: 'no se ha podido guardar' }; }); }
   g.ocup = false; if (S !== yo) return; const bien = R.tandas.every(x => g.est[x.id] && g.est[x.id].st === 'ok'); if (bien) { borraBor(); if (S.f && S.f.R && R.cam) hechoV(S.f.v); va('hecho'); } else { repinta(); dice('Falta guardar a alguien: los tiempos siguen aquí.', 4200); }
 }
 const limpiaC = g => (g.of = null, ['viento', 'ronda', 'hora'].forEach(k => { delete g.c[k]; }));   // lo que cambia de una carrera a la siguiente
-function otraG() { const g = S.g, F = S.fps, z = S.sal; g.gid = nuevoGid(); limpiaC(g); g.est = {}; g.info = {}; g.bor = null; empiezaG(false); S.fps = F; if (z === 'ofi') S.sal = z; repinta(); }
+function otraG() { const g = S.g, F = S.fps, z = S.sal; g.gid = nuevoGid(); limpiaC(g); if (g.rep) g.rep = g.rep < g.info._n ? g.rep + 1 : 0; g.est = {}; g.info = {}; g.bor = null; empiezaG(false); S.fps = F; if (z === 'ofi') S.sal = z; repinta(); }
 
 function grupoHTML() {
   const g = S.g, X = g.tx || {}, T = TS(), k = g.sel.length, D = +g.D || 0, L = g.dest === 'compe' ? (T.TRAMOS[g.prueba] || []) : g.dest === 'serie' ? [0].concat(tramosG(D)) : []; let o = cab(X.tit || 'Varios atletas, un vídeo', X.sub || 'Quién corre y qué parciales') + '</header><div class="cmx-s">';
@@ -961,6 +962,7 @@ function clicG(a, g1) {
   const g = S.g; if (!g) return false;
   if (a === 'gd') { g.dest = g1; if (g1 === 'test') g.comun = g.tipo !== 'p30' && g.tipo !== 'l30'; else g.comun = true; if (g1 === 'serie') g.sel = g.sel.filter(id => !(g.atletas.find(z => z.id === id) || {}).no); ajustaG(g); repinta(); }
   else if (a === 'gp') { g.prueba = g1; g.tramo = (TS().TRAMOS[g1] || [0])[0]; repinta(); } else if (a === 'gt') { g.tipo = g1; g.comun = g1 !== 'p30' && g1 !== 'l30'; repinta(); } else if (a === 'gD') { g.D = +g1; ajustaG(g); repinta(); } else if (a === 'gtr') { g.tramo = +g1; repinta(); }
+  else if (a === 'grep') { g.rep = +g1; Object.keys(g.est).forEach(k => { if (g.est[k].st !== 'ok') delete g.est[k]; }); S.sucio = true; pideDestino(); guardaBor(); repinta(); }
   else if (a === 'gco') { g.comun = g1 === '1'; repinta(); }
   else if (a === 'gext') sumaG(($('[data-ci="gext"]') || {}).value);
   else if (a === 'ga') { const i = g.sel.indexOf(g1); if (i >= 0) g.sel.splice(i, 1); else if (g.sel.length >= MAXG) { dice('Como mucho, ' + MAXG + ' a la vez'); return true; } else g.sel.push(g1); repinta(); }
