@@ -1,11 +1,11 @@
 // Pasos con vídeo · la cuenta entera: seguir a cada atleta de parada en parada, mirar sus piernas en todas las fotos y pasar los apoyos al motor (pas_motor.js).
 // Trabaja a unas 30 fotos por segundo de tiempo real, vaya el vídeo como vaya. «i» es siempre el número de esas fotos; seg(i), los segundos desde la luz de la pistola.
 const PC = (() => {
-  const { pon, une, vuelta, esc, lim, dis } = PS, UNO = [1, 0, 0, 0, 1, 0], canal = typeof document === 'undefined' ? null : new MessageChannel(), cola = [], suelta = () => canal ? new Promise(s => { cola.push(s); canal.port2.postMessage(0); }) : new Promise(s => setTimeout(s, 0));   // deja respirar a la pantalla (con setTimeout, en una pestaña tapada iría a paso de tortuga)
+  const { pon, une, vuelta, esc, lim, dis } = PS, UNO = [1, 0, 0, 0, 1, 0], CHICO = 55, canal = typeof document === 'undefined' ? null : new MessageChannel(), cola = [], suelta = () => canal ? new Promise(s => { cola.push(s); canal.port2.postMessage(0); }) : new Promise(s => setTimeout(s, 0));   // deja respirar a la pantalla (con setTimeout, en una pestaña tapada iría a paso de tortuga)
   if (canal) canal.port1.onmessage = () => { const s = cola.shift(); if (s) s(); };
   const mitad = L => { const s = L.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; };
 
-  // o: { V: el vídeo (PV), S: el modelo { mira, an, al }, gun: segundo del vídeo en que sale la luz, k: tiempo real por segundo de vídeo, foto(im, w, h): copia una foto }
+  // o: { V: el vídeo (PV), S: el modelo { mira, an, al }, fino: el que sigue por la silueta (pas_segm.js) o una función que lo da, si se usa, gun: segundo del vídeo en que sale la luz, k: tiempo real por segundo de vídeo, foto(im, w, h): copia una foto, mira2: guarda en cada parada lo que dice cada seguimiento, para el banco }
   function crea(o) {
     const { V, S } = o, W = V.W, H = V.H, k = o.k || 1, pts = V.pts, fr = (V.N - 1) / Math.max(1e-6, pts[V.N - 1] - pts[0]) / k, p = Math.max(1, Math.round(fr / 30)), hz = fr / p;
     let g0 = 0; for (let n = 0; n < V.N; n++) if (Math.abs(pts[n] - o.gun) < Math.abs(pts[g0] - o.gun)) g0 = n;
@@ -50,29 +50,53 @@ const PC = (() => {
       });
       const R = A.length ? await PS.rastro(M, A, 1, cer(ib), op({ cada: async (j, pos) => { if (cada) cada((I[j] - ia) / Math.max(1, ib - ia), I[j], pos); await suelta(); return !J.para; } })) : []; if (!R) return null; const X = {}, tb = seg(ib), g = vuelta(J.G[ib]); J.D[n] = {};
       R.forEach(r => { J.D[n][r.id] = r.R; const u = r.R[r.R.length - 1], L = r.L, q = L[L.length - 1]; if (!q) return; let vx = 0, vy = 0; const z = L.filter(w => w[2] > q[2] - .5), w0 = z[0]; if (z.length > 3) { vx = (q[0] - w0[0]) / (q[2] - w0[2]); vy = (q[1] - w0[1]) / (q[2] - w0[2]); } const e = tb - q[2], [x, y] = pon(g, q[0] + vx * e, q[1] + vy * e); X[r.id] = { i: ib, t: tb, x, y, h: u && u.v ? u.h * esc(J.G[u.i]) * esc(g) : T.X[r.id].h * esc(J.G[ia]) * esc(g), v: u ? u.v : 0, P: u && u.i === ib && u.b ? u.b.P : null, hueco: e, k: r.k }; });
+      const fin = typeof o.fino === 'function' ? await o.fino() : o.fino; if (fin && mitad(Object.values(T.X).filter(Boolean).map(u => u.h)) >= CHICO) { if (!await fino(fin, n, ib, X, cada)) return null; } else J.D[n].solo = 1;
       await J.mide(X, ib);
       // lo que no está claro: hace rato que no se le ve, o dos van al mismo sitio
-      const E = Object.entries(X); E.forEach(([id, u]) => { u.duda = u.hueco > .2 || u.x < 0 || u.y < 0 || u.x > W || u.y > H || E.some(([z, v]) => z !== id && Math.abs(v.x - u.x) < .22 * u.h && Math.abs(v.y - u.y) < .3 * u.h) ? 1 : 0; }); J.T[n + 1] = { i: ib, t: tb, X, pro: 1 }; return J.T[n + 1];
+      const E = Object.entries(X); E.forEach(([id, u]) => { u.duda = u.hueco > .2 || u.x < 0 || u.y < 0 || u.x > W || u.y > H || u.dos || E.some(([z, v]) => z !== id && Math.abs(v.x - u.x) < .22 * u.h && Math.abs(v.y - u.y) < .3 * u.h) ? 1 : 0; }); J.T[n + 1] = { i: ib, t: tb, X, pro: 1 }; return J.T[n + 1];
     };
+    // lo mismo por la silueta (pas_segm.js), que se equivoca menos. Lo del movimiento no sobra: si los dos no están de acuerdo, se avisa, y si la silueta pierde a alguien, vale lo otro
+    const cerca = (a, b, m) => a && b && dis([a.x, a.y], [b.x, b.y]) < m * b.h, fotos = (a, b, d) => { const I = pares(a, b).filter(i => J.F[i]); return d < 0 ? I.reverse() : I; };
+    // de lejos (menos de CHICO puntos de alto en la foto de 1280) la silueta no se distingue: ese tramo se sigue solo por el movimiento, que ahí acierta más
+    const fino = async (S2, n, ib, X, cada) => {
+      const GU = {}; for (const id in X) GU[id] = new Map((J.D[n][id] || []).map(c => [c.i, c])); const guia = (id, i) => GU[id].get(i);
+      const T = J.T[n], ids = Object.keys(X), I = fotos(T.i, ib, 1), Y = J.E[n] || {}, A = ids.map(id => { const u = T.X[id], e = Y[id]; return { id, x: u.x, y: u.y, h: u.h, e: e && !u.mano && e.sc > 0 && dis([e.x, e.y], [u.x, u.y]) < .15 * u.h ? { ...e, h: u.h } : null }; });
+      const Z = await PSG.sigue(S2, i => J.F[i], W, H, I, A, async (q, E) => { if (cada) cada(q / Math.max(1, I.length - 1), I[q], () => E.map(s => ({ id: s.id, x: s.e.x, y: s.e.y, h: s.e.h, ve: s.e.sc > 0 }))); await suelta(); return !J.para; }, guia); if (!Z) return false; J.E[n + 1] = {}; delete J.E[n - 2];
+      // ¿quién manda si no están de acuerdo? La silueta, salvo que no sea de fiar: ha perdido al atleta, ya empieza en otro sitio, cae encima de otro que los dos tienen claro,
+      // pega un salto de una foto a la siguiente (nadie corre así: se ha ido con otro) o se queda atrás clavada en algo quieto. Lo mismo que hace SAMURAI con su filtro de movimiento, pero contra el otro seguimiento. Medido en el MD 27
+      const fi2 = {}; ids.forEach(id => { const s = Z[id], u = s.R[s.R.length - 1]; if (u && u.i === I[I.length - 1]) fi2[id] = u; J.E[n + 1][id] = s.e; }); const claro = ids.filter(id => fi2[id] && dis([fi2[id].x, fi2[id].y], [X[id].x, X[id].y]) < .35 * X[id].h), sobre = (id, c) => claro.some(z => z !== id && Math.abs(c.x - fi2[z].x) < .2 * X[z].h && Math.abs(c.y - fi2[z].y) < .25 * X[z].h);
+      ids.forEach(id => {
+        const u = fi2[id], x = X[id], si = claro.includes(id), L = Z[id].R, o1 = T.X[id]; let fia = !!u, salto = 0; x.dos = si ? 0 : 1;
+        if (u && !si) {
+          const Q = L.map(c => [c.i, ...pon(J.G[c.i], c.x, c.y)]), Y = alto(x), V = [1, 2].map(z => PM.mediana(Q.slice(1).map((q, k) => (q[z] - Q[k][z]) / (q[0] - Q[k][0])))); Q.forEach((q, k) => { if (k) { const p = Q[k - 1], n = q[0] - p[0]; salto = Math.max(salto, Math.hypot(q[1] - p[1] - V[0] * n, q[2] - p[2] - V[1] * n) / Y); } });   // lo que se aparta, de una foto a la siguiente, de su propio paso
+          const ini = L[0].i === T.i && !cerca(L[0], o1, .5), lejos = dis([u.x, u.y], [x.x, x.y]) > 5.8 * x.h; fia = !(ini || salto > .7 || lejos || (sobre(id, u) && !sobre(id, x)));
+        }
+        if (o.mira2) x.q = { v: [x.x, x.y], s: u ? [u.x, u.y, u.sc] : null, si, fia, salto: +salto.toFixed(2), so: u && sobre(id, u) ? 1 : 0, sv: sobre(id, x) ? 1 : 0 }; if (!fia) return; x.x = u.x; x.y = u.y; x.hueco = 0; x.v = Math.max(x.v, .5); J.D[n][id] = Object.assign(L.map(lleva), { fino: 1, otro: si ? J.D[n][id] : null });
+      }); return true;
+    };
+    const lleva = c => ({ i: c.i, t: seg(c.i), x: c.x, y: c.y, h: c.h, v: 0, X: pon(J.G[c.i], c.x, c.y) });   // v: 0, el alto no sale de aquí: la silueta puede ser solo un trozo del cuerpo, y de parada en parada se iría encogiendo
     // con las dos paradas ya confirmadas: hacia atrás desde la segunda, y se juntan los dos caminos
     J.atras = async (n, cada) => {
       const T = J.T[n], U = J.T[n + 1]; if (!await J.trae(T.i - 2 * K, U.i + 2 * K)) return false; const { I, M, cer } = arma(T.i - 2 * K, U.i + 2 * K), A = Object.keys(U.X).filter(id => U.X[id] && T.X[id]).map(id => {
         const a = T.X[id], b = U.X[id], ya = Math.log(alto(a)), yb = Math.log(alto(b)), alt = t => { const w = lim((t - a.t) / (b.t - a.t), 0, 1); return Math.exp(ya * (1 - w) + yb * w); }, j = cer(b.i), cb = PS.tinte(J.P[I[j]], M.ve(j), b.x, b.y, b.h), col = J.col[id].map((v, q) => v === v ? (cb[q] === cb[q] ? (v + cb[q]) / 2 : v) : cb[q]);
         const L = J.T.map(q => q.X[id]).filter(Boolean).slice(-3).map(u => [u.t, ...suelo(u), 1]); let v; if (L.length > 1) { const c = PS.curva(L), q0 = c(b.t - .11), q1 = c(b.t - .01); v = [(q1[0] - q0[0]) / .1, (q1[1] - q0[1]) / .1]; } return { id, j, x: b.x, y: b.y, h: b.h, col, v, alt };
       });
-      const B = A.length ? await PS.rastro(M, A, -1, cer(T.i), op({ cada: async j => { if (cada) cada((U.i - I[j]) / Math.max(1, U.i - T.i)); await suelta(); return !J.para; } })) : []; if (!B) return false; J.R[n] = {};
-      A.forEach((a, q) => { const f = ((J.D[n] || {})[a.id] || []).filter(c => c.i > T.i && c.i < U.i), b = B[q].R.slice().reverse().filter(c => c.i > T.i && c.i < U.i), j = PS.junta(f, b, a.alt), R = j.t == null ? f : [...f.filter(c => c.t <= j.t), ...b.filter(c => c.t > j.t)]; J.R[n][a.id] = { R: R.map(c => ({ i: c.i, t: c.t, x: c.x, y: c.y, h: c.v ? c.h : a.alt(c.t) / esc(J.G[c.i]), v: c.v })), d: j.d, t: j.t }; });
-      // por dónde venía cada uno, para que el tramo siguiente arranque ya lanzado
-      A.forEach(a => { const R = J.R[n][a.id].R.slice(-14); J.L[a.id] = R.map(c => { const X = suelo(c); return [X[0], X[1], c.t, c.v ? 1 : .4]; }); }); return true;
+      // por la silueta: si no se ha corregido, el camino de ida ya acaba donde toca; si no, se vuelve hacia atrás de las dos maneras y vale la que mejor toca con la ida
+      const fin = (J.D[n] || {}).solo ? null : typeof o.fino === 'function' ? await o.fino() : o.fino, ida = id => (J.D[n] || {})[id] || [], ok = id => { const L = ida(id); return L.fino && cerca(L[L.length - 1], U.X[id], .15); }, mal = fin ? A.filter(a => !ok(a.id)) : []; let Z = null;
+      if (mal.length) { const I = fotos(T.i, U.i, -1); Z = await PSG.sigue(fin, i => J.F[i], W, H, I, mal.map(a => ({ id: a.id, x: a.x, y: a.y, h: a.h })), async q => { if (cada) cada(q / I.length); await suelta(); return !J.para; }); if (!Z) return false; }
+      const B = A.length && (!fin || mal.length) ? await PS.rastro(M, A, -1, cer(T.i), op({ cada: async j => { if (cada) cada((U.i - I[j]) / Math.max(1, U.i - T.i)); await suelta(); return !J.para; } })) : A.map(() => ({ R: [] })); if (!B) return false; J.R[n] = {};
+      A.forEach((a, q) => { const f = ((J.D[n] || {})[a.id] || []).filter(c => c.i > T.i && c.i < U.i), dentro = R => R.slice().reverse().filter(c => c.i > T.i && c.i < U.i), b2 = Z && Z[a.id] ? dentro(Z[a.id].R.map(lleva)) : null; let b = dentro(B[q].R), j = PS.junta(f, b, a.alt); if (b2) { const j2 = PS.junta(f, b2, a.alt); if (j2.t != null && j2.d < j.d) { b = b2; j = j2; } } const va = fin && ok(a.id), R = va || j.t == null ? f : [...f.filter(c => c.t <= j.t), ...b.filter(c => c.t > j.t)]; J.R[n][a.id] = { R: R.map(c => ({ i: c.i, t: c.t, x: c.x, y: c.y, h: c.v ? c.h : a.alt(c.t) / esc(J.G[c.i]), v: c.v })), d: va ? 0 : j.d, t: va ? null : j.t }; });
+      // por dónde venía cada uno, para que el tramo siguiente arranque ya lanzado. Cada seguimiento guarda su propio rastro: no miden el centro del cuerpo igual
+      A.forEach(a => { const o2 = fin && ok(a.id) && ida(a.id).otro, R = (o2 ? o2.filter(c => c.i > T.i && c.i < U.i) : J.R[n][a.id].R).slice(-14); J.L[a.id] = R.map(c => { const X = suelo(c); return [X[0], X[1], c.t, c.v ? 1 : .4]; }); }); return true;
     };
-    J.col = {}; J.L = {}; J.D = []; J.S = [];
-    J.primera = (i, X) => { J.T = [{ i, t: seg(i), X }]; J.R = []; J.D = []; J.S = []; J.L = {}; J.col = {}; };
+    J.col = {}; J.L = {}; J.D = []; J.S = []; J.E = {};
+    J.primera = (i, X) => { J.T = [{ i, t: seg(i), X }]; J.R = []; J.D = []; J.S = []; J.L = {}; J.col = {}; J.E = {}; };
     // se corrige la parada m: lo calculado a partir de ella no vale
-    J.vuelve = m => { if (J.S[m]) J.col = { ...J.S[m].col }; if (m && J.S[m - 1]) J.L = { ...J.S[m - 1].L }; J.T.length = m + 1; J.D.length = Math.min(J.D.length, m); J.S.length = Math.min(J.S.length, m); J.R.length = Math.min(J.R.length, Math.max(0, m - 1)); };
+    J.vuelve = m => { for (const q in J.E) if (+q > m) delete J.E[q]; if (J.S[m]) J.col = { ...J.S[m].col }; if (m && J.S[m - 1]) J.L = { ...J.S[m - 1].L }; J.T.length = m + 1; J.D.length = Math.min(J.D.length, m); J.S.length = Math.min(J.S.length, m); J.R.length = Math.min(J.R.length, Math.max(0, m - 1)); };
     // lo hecho hasta la parada m, para seguir otro día; y al revés
     const pun = u => u && { i: u.i, t: u.t, x: u.x, y: u.y, h: u.h, v: u.v };
     J.guarda = m => ({ N: N.length, z0, hasta: J.hasta, G: J.G, col: J.S[m] ? J.S[m].col : J.col, L: J.L, T: J.T.slice(0, m + 1).map(q => ({ i: q.i, t: q.t, X: Object.fromEntries(Object.entries(q.X).map(([id, u]) => [id, pun(u)])) })), R: J.R.slice(0, m) });
-    J.retoma = o => { if (!o || o.N !== N.length || o.z0 !== z0) return false; J.hasta = o.hasta; J.G = o.G; J.col = o.col; J.L = o.L; J.T = o.T; J.R = o.R; J.D = []; J.S = []; gr = ant = null; return true; };
+    J.retoma = o => { if (!o || o.N !== N.length || o.z0 !== z0) return false; J.hasta = o.hasta; J.G = o.G; J.col = o.col; J.L = o.L; J.T = o.T; J.R = o.R; J.D = []; J.S = []; J.E = {}; gr = ant = null; return true; };
 
     // ---------- la segunda mirada: las piernas de todos, en todas las fotos ----------
     // fin: { id: último segundo que interesa }. Devuelve { id: [muestras] }

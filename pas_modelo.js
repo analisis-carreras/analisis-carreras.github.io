@@ -25,6 +25,23 @@ const PMO = (() => {
       }, cierra() { L.forEach(o => o.w.terminate()); cola.splice(0).forEach(t => t.n(new Error('cerrado'))); } };
     })().catch(e => { delete ses[cual]; throw e; });
   }
+  // el que sigue por la silueta. Con tarjeta gráfica, si da lo que tiene que dar; sin ella, con el procesador: más lento. Devuelve { paso(entradas), gpu, ms: lo que tarda cada mirada, contando las que van a la vez }
+  const grafica = async () => { try { const a = !window.PAS_SIN_GPU && navigator.gpu && await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); return !!a && !a.isFallbackAdapter && !(a.info && a.info.isFallbackAdapter); } catch (e) { return false; } };
+  async function fino(dice) {
+    if (ses.fino) return ses.fino; dice = dice || (() => {}); return ses.fino = (async () => {
+      const r = await fetch(u('modelo.json'), { cache: 'no-cache' }); if (!r.ok) throw new Error('red'); const c = (await r.json()).silueta, mo = await baja(c, x => dice('baja', x, c.bytes)); dice('abre');
+      const abre = async (ep, n) => { const L = []; try { for (let i = 0; i < n; i++) { const w = await obrero(); L.push({ w, di: habla(w), ocu: 0 }); } await Promise.all(L.map(o => o.di({ k: 'abre', base: u(''), ort: ep === 'webgpu' ? 'ort.webgpu.min.js' : 'ort.wasm.min.js', ep, modelo: mo.buffer.slice(0) }))); return L; } catch (e) { L.forEach(o => o.w.terminate()); throw e; } };
+      // un examen: una foto inventada y la siguiente. Lo que sale se compara con lo que da el modelo bueno
+      const T = 512, X = new Float32Array(3 * T * T); for (let i = 0; i < X.length; i++) { const x = i % T, y = ((i / T) | 0) % T; X[i] = Math.hypot((x - 256) / 40, (y - 256) / 110) < 1 ? 220 : 90 + 30 * Math.sin(x * .05) * Math.cos(y * .04); }
+      const ent = m => { const mem = new Float32Array(7 * 512 * 64), ap = new Float32Array(16 * 256), uno = n => { const a = new Float32Array(n); a[0] = 1; return a; }, od = new Int32Array(7); od[0] = 6; if (m) { mem.set(m.recuerdo); ap.set(m.apunta); } return { foto: [X.slice(), [1, 3, T, T]], puntos: [m ? new Float32Array(2) : new Float32Array([210, 140, 302, 372, 256, 220]), [1, m ? 1 : 3, 2]], etiq: [new Float32Array(m ? [-1] : [2, 3, 1]), [1, m ? 1 : 3]], ini: [new Float32Array([m ? 0 : 1]), []], mem: [mem, [7, 512, 64]], hay: [uno(7), [7]], orden: [od, [7]], ap: [ap, [16, 256]], hayap: [uno(16), [16]] }; };
+      const examen = async L => { const a = (await L[0].di({ k: 'paso', e: ent(null) })).s; let t = performance.now(); const b = (await L[0].di({ k: 'paso', e: ent(a) })).s, n = b.mascara.reduce((s, x) => s + (x > 0), 0), v = [n, b.nota[0], ...[0, 1, 2, 3].map(i => b.recuerdo[i * 8000 + 5])]; t = performance.now() - t; if (!v.every((x, i) => Math.abs(x - c.prueba[i]) < (i ? .3 : 60))) throw new Error('la gráfica no calcula bien'); return t; };
+      let L = null, gpu = await grafica(), ms = 0; if (gpu) try { L = await Promise.race([abre('webgpu', 1), new Promise((s, n) => setTimeout(() => n(new Error('tarda')), 90000))]); ms = await examen(L); } catch (e) { if (L) L.forEach(o => o.w.terminate()); L = null; gpu = false; }
+      if (!L) { const mv = esIOS || /Android/.test(navigator.userAgent); L = await abre('wasm', Math.max(1, Math.min(mv ? 2 : 6, (navigator.hardwareConcurrency || 2) - 1, Math.floor((navigator.deviceMemory || 8) * .75)))); ms = await examen(L) / L.length; }
+      const cola = [], tira = () => { for (const o of L) if (!o.ocu && cola.length) { const t = cola.shift(); o.ocu = 1; o.di({ k: 'paso', e: t.e }, Object.values(t.e).map(x => x[0].buffer)).then(r => t.s(r.s), t.n).finally(() => { o.ocu = 0; tira(); }); } };
+      return { gpu, ms, nombre: c.nombre, hilos: L.length, paso: e => new Promise((s, n) => { cola.push({ e, s, n }); tira(); }), cierra() { L.forEach(o => o.w.terminate()); cola.splice(0).forEach(t => t.n(new Error('cerrado'))); } };
+    })().catch(e => { delete ses.fino; throw e; });
+  }
+  const cierraFino = () => { const s = ses.fino; delete ses.fino; if (s) s.then(x => x.cierra(), () => {}); };   // si falla a medias: se cierra, y lo que queda se sigue por el movimiento
   function suelta(menos) { for (const k in ses) if (k !== menos) { const s = ses[k]; delete ses[k]; s.then(x => x.cierra(), () => {}); } }
-  return { carga, suelta, obrero, habla };
+  return { carga, fino, cierraFino, grafica, suelta, obrero, habla };
 })();

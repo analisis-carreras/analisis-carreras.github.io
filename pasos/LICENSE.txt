@@ -5,6 +5,11 @@ Esta carpeta: el detector que cuenta los pasos con el vídeo. No envía nada: tr
    Origen: https://github.com/open-mmlab/mmpose/tree/main/projects/rtmpose y https://huggingface.co/Tau-J/RTMPose
    Jiang T., Lu P., Zhang L. y otros, «RTMPose: Real-Time Multi-Person Pose Estimation based on MMPose», 2023.
 
+1 bis. edgetam-*.bin (juntos forman un archivo ONNX): EdgeTAM, para seguir a cada atleta por su silueta.
+   Copyright (c) Meta Platforms, Inc. and affiliates. Licencia Apache 2.0 (abajo). Cambios hechos: pasado a ONNX en un solo archivo, con imágenes de 512 × 512 y la memoria de tamaño fijo; los pesos se guardan en media precisión y el archivo va en trozos.
+   Origen: https://github.com/facebookresearch/EdgeTAM
+   Zhou C., Zhu C., Xiong Y. y otros, «EdgeTAM: On-Device Track Anything Model», 2025.
+
 2. ort*.js, ort-wasm*.mjs y ort-wasm*.wasm: ONNX Runtime Web 1.31.1, de Microsoft. Sin cambios. Licencia MIT:
 
 MIT License
