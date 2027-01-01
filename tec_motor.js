@@ -99,7 +99,7 @@ const TC = (() => {
   // ---------- apoyos: contacto, vuelo y frecuencia, en tiempo real ----------
   function apoyos(A) {
     const k = A.v.k || 1, L = (A.ap || []).filter(x => x.b > x.a).sort((x, y) => x.a - y.a);
-    return L.map((x, i) => { const y = L[i + 1], tv = y && y.a > x.b ? (y.a - x.b) * k : null, ok = tv != null && tv < 0.6; return { p: x.p, a: x.a, b: x.b, tc: (x.b - x.a) * k, tv: ok ? tv : null, fr: ok ? 1 / ((y.a - x.a) * k) : null }; });
+    return L.map((x, i) => { const y = L[i + 1], tv = y && y.a > x.b ? (y.a - x.b) * k : null, ok = tv != null && tv < 0.6; return { p: x.p, a: x.a, b: x.b, q: x.q, qa: x.qa, tc: (x.b - x.a) * k, tv: ok ? tv : null, fr: ok ? 1 / ((y.a - x.a) * k) : null }; });
   }
   function resumen(A) {
     const L = apoyos(A), de = p => L.filter(x => x.p === p).map(x => x.tc), V = L.map(x => x.tv).filter(x => x != null), F = L.map(x => x.fr).filter(x => x != null), m = q => q.length ? media(q) : null;
@@ -143,6 +143,14 @@ const TC = (() => {
       p.forEach((q, i) => { x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(q[0], q[1], (i ? 4.4 : 6) * e, 0, 7); x.fill(); x.fillStyle = COL[C(lado(i))] || COL[0]; x.beginPath(); x.arc(q[0], q[1], (i ? 3.2 : 4.8) * e, 0, 7); x.fill();
         if (o.man || o.sel === f) { const du = d.includes(i); x.lineWidth = 2 * e; x.strokeStyle = du ? '#ff5a4f' : '#fff'; x.beginPath(); x.arc(q[0], q[1], (du ? 10 : 7.5) * e, 0, 7); x.stroke(); if (du) { x.font = '700 ' + 17 * e + 'px ' + FC; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineWidth = 3 * e; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText('?', q[0], q[1] - 13 * e); x.fillStyle = '#ff5a4f'; x.fillText('?', q[0], q[1] - 13 * e); } } });
       return;
+    }
+    if (f.k === 'mar') {   // las marcas de la calle: las dos líneas, lo que las une y los metros
+      const d = f.ca.d, n = d.length, g = f.fino ? 1.2 * e : 2.2 * e; for (let i = 1; i < p.length; i++) if (i % n) lin(p[i - 1], p[i], g); if (!f.fino) for (let i = n; i < p.length; i++) lin(p[i - n], p[i], 1 * e);
+      p.forEach((q, i) => { pto(q, (f.fino ? 2.2 : 3.6) * e); if (!f.fino && i < n) o.et.push(() => etiqueta(x, '', nV(d[i], d[i] % 1 ? 1 : 0) + ' m', q[0], q[1], Math.PI / 2, 9 * e, e, c, B, Q, o.K)); }); return;
+    }
+    if (f.k === 'pis') {   // dónde pisa cada pie y lo que mide cada paso
+      f.L.forEach((u, i) => { if (!u.t) return; const v = P(u.sig); lin(p[i], v, 2 * e); o.et.push(() => etiqueta(x, '', u.t, (p[i][0] + v[0]) / 2, (p[i][1] + v[1]) / 2, Math.PI / 2, 8 * e, e, '#fff', B, Q, o.K)); });
+      f.L.forEach((u, i) => { const q = p[i]; x.fillStyle = 'rgba(0,0,0,.6)'; x.beginPath(); x.arc(q[0], q[1], 5.4 * e, 0, 7); x.fill(); x.fillStyle = u.p === 'I' ? '#8cc9ff' : u.p === 'D' ? '#ffa15c' : '#fff'; x.beginPath(); x.arc(q[0], q[1], 3.6 * e, 0, 7); x.fill(); if (u.on) { x.lineWidth = 2 * e; x.strokeStyle = '#fff'; x.beginPath(); x.arc(q[0], q[1], 10 * e, 0, 7); x.stroke(); } }); return;
     }
     if (f.k === 'lap') { if (p.length < 2) pto(p[0], 1.8 * e); else tr(() => { x.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length - 1; i++) x.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); x.lineTo(p[p.length - 1][0], p[p.length - 1][1]); }, 3.4 * e); }
     else if (f.k === 'tex') { x.font = '700 ' + 17 * e + 'px ' + FN; const T = String(f.tx || '').split('\n'), w = Math.max(...T.map(t => x.measureText(t).width)) + 16 * e, h = (T.length * 21 + 9) * e, X = Math.max(B.x + 3 * e, Math.min(B.x + B.w - w - 3 * e, p[0][0] - w / 2)), Y = Math.max(B.y + 3 * e, Math.min(B.y + B.h - h - 3 * e, p[0][1] - h / 2)); caja(x, X, Y, w, h, 7 * e, 'rgba(8,13,28,.8)'); x.fillStyle = c; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; T.forEach((t, i) => x.fillText(t, X + w / 2, Y + (21 * i + 20) * e)); Q.push({ x: X, y: Y, w, h }); }
